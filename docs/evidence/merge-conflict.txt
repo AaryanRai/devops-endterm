@@ -1,0 +1,89 @@
+# Merge conflict exercise: real terminal output captured 2026-12-21 00:56:09 IST
+
+$ git log --oneline --graph main docs/verify-from-mac docs/verify-monitoring -n 6
+* 4839a5c docs(readme): add Mac-side verification through the NAT port forwards
+| * ebe4035 docs(readme): add monitoring and log verification commands
+|/  
+* caaee32 docs: add requirements matrix, evidence checklist, viva guide and troubleshooting outline
+* e6daef8 docs: write README, architecture and networking documentation
+* 8fb2a4d feat(ops): add troubleshooting lab and evidence collection scripts
+* 5b300a1 feat(security): add guarded SSH hardening script
+[exit 0]
+
+$ git merge --no-ff docs/verify-from-mac -m 'Merge branch docs/verify-from-mac'
+Merge made by the 'ort' strategy.
+ README.md | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+[exit 0]
+
+$ git merge --no-ff docs/verify-monitoring
+Auto-merging README.md
+CONFLICT (content): Merge conflict in README.md
+Automatic merge failed; fix conflicts and then commit the result.
+[exit 1]
+
+$ git status --short
+UU README.md
+?? docs/evidence/merge-conflict.txt
+[exit 0]
+
+$ git diff
+diff --cc README.md
+index 55f28a6,c7f8aef..0000000
+--- a/README.md
++++ b/README.md
+@@@ -257,13 -257,13 +257,23 @@@ dig example.com +short ; ping -c 3 10.0
+  sudo ./scripts/collect_evidence.sh        # saves all of the above to docs/evidence/
+  ```
+  
+++<<<<<<< HEAD
+ +### From the Mac (through VirtualBox NAT)
+ +
+ +```bash
+ +curl -i http://127.0.0.1:8080/health      # host port 8080 → guest port 80
+ +ssh -p 2222 <user>@127.0.0.1              # host port 2222 → guest port 22
+ +ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password \
+ +    -p 2222 <user>@127.0.0.1              # must fail: Permission denied (publickey)
+++=======
++ ### Monitoring and logs
++ 
++ ```bash
++ sudo -u devopsapp /opt/devops-webapp/scripts/health_check.sh   # exit 0 = OK
++ systemctl list-timers devops-healthcheck.timer                  # next scheduled run
++ tail -n 20 /var/log/devops-webapp/health_check.log
++ journalctl -u devops-webapp --since "1 hour ago"
+++>>>>>>> docs/verify-monitoring
+  ```
+  
+  ## 13. Development and tests
+[exit 0]
+
+$ git show --stat --format='%h %s%n%b' HEAD | head -n 12
+d7c1e05 Merge branch 'docs/verify-monitoring'
+Resolve conflict in README.md section 12: both branches replaced the same
+"From the Mac" line. Kept both new subsections (Mac-side checks first,
+then monitoring/logs), each with its own closing code fence.
+
+
+
+ README.md | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+[exit 0]
+
+$ git log --oneline --graph -n 6
+*   d7c1e05 Merge branch 'docs/verify-monitoring'
+|\  
+| * ebe4035 docs(readme): add monitoring and log verification commands
+* |   d8fbf95 Merge branch docs/verify-from-mac
+|\ \  
+| |/  
+|/|   
+| * 4839a5c docs(readme): add Mac-side verification through the NAT port forwards
+|/  
+* caaee32 docs: add requirements matrix, evidence checklist, viva guide and troubleshooting outline
+* e6daef8 docs: write README, architecture and networking documentation
+[exit 0]
+
+$ grep -c '<<<<<<<\|>>>>>>>' README.md
+0
+[exit 1]
