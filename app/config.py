@@ -41,6 +41,10 @@ class Config:
         except ValueError:
             self.TRUSTED_PROXIES = 1
 
+        # If this file exists, /health reports 503 so Nginx/monitoring can see
+        # a controlled "maintenance" failure without stopping the service.
+        self.MAINTENANCE_FILE = env.get("MAINTENANCE_FILE", "/etc/devops-webapp/maintenance")
+
         # Debug mode must never be enabled in production.
         self.DEBUG = env.get("FLASK_DEBUG", "").strip().lower() in _TRUE
 
@@ -54,4 +58,5 @@ class Config:
             "APP_MESSAGE": self.APP_MESSAGE,
             "LOG_LEVEL": self.LOG_LEVEL,
             "TRUSTED_PROXIES": self.TRUSTED_PROXIES,
+            "MAINTENANCE_FILE": self.MAINTENANCE_FILE,
         }

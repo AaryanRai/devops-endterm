@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import logging
+import os
 import socket
 import sys
 import time
+from datetime import datetime, timezone
 
 from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
@@ -69,6 +71,34 @@ def create_app(config: Config | None = None) -> Flask:
             scheme=request.scheme,
             host=request.host,
         )
+
+    @app.get("/health")
+    def health():
+        """Liveness/readiness probe used by Nginx checks and health_check.sh."""
+        maintenance = app.config["MAINTENANCE_FILE"]
+        checks = {
+            "application": "ok",
+            "configuration": "ok" if app.config.get("APP_NAME") else "missing",
+            "maintenance_mode": "on" if maintenance and os.path.exists(maintenance) else "off",
+        }
+        healthy = (checks["application"] == "ok" and checks["configuration"] == "ok"
+                   and checks["maintenance_mode"] == "off")
+        payload = {
+            "status": "ok" if healthy else "unavailable",
+            "service": app.config["APP_NAME"],
+            "version": app.config["APP_VERSION"],
+            "environment": app.config["APP_ENV"],
+            "hostname": app.config["HOSTNAME"],
+            "uptime_seconds": round(time.time() - app.config["STARTED_AT"], 1),
+            "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "checks": checks,
+        }
+        response = jsonify(payload)
+        response.status_code = 200 if healthy else 503
+        response.headers["Cache-Control"] = "no-store"
+        if not healthy:
+            logger.warning("Health check failing: %s", checks)
+        return response
 
     @app.errorhandler(HTTPException)
     def handle_http_error(exc: HTTPException):
