@@ -367,6 +367,12 @@ verify() {
     [[ "$code" == "200" ]] || die "Nginx did not proxy / correctly (HTTP ${code})"
     info "Through Nginx http://127.0.0.1/ -> HTTP ${code}"
 
+    local body
+    body=$(curl -s --max-time 5 -w '\n%{http_code}' http://127.0.0.1/health)
+    code=${body##*$'\n'}
+    [[ "$code" == "200" ]] || die "/health through Nginx returned HTTP ${code}: ${body%$'\n'*}"
+    info "Through Nginx http://127.0.0.1/health -> HTTP ${code} ${body%$'\n'*}"
+
     info "Listening sockets (app must be on 127.0.0.1:8000 only):"
     ss -Htlnp | awk '$4 ~ /:(80|8000)$/' | sed 's/^/    /'
     if ss -Htln | awk '{print $4}' | grep -Eq '^(0\.0\.0\.0|\*|\[::\]):8000$'; then
