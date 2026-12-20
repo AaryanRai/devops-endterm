@@ -257,7 +257,14 @@ dig example.com +short ; ping -c 3 10.0.2.2
 sudo ./scripts/collect_evidence.sh        # saves all of the above to docs/evidence/
 ```
 
-From the Mac: `curl -i http://127.0.0.1:8080/health`.
+### From the Mac (through VirtualBox NAT)
+
+```bash
+curl -i http://127.0.0.1:8080/health      # host port 8080 → guest port 80
+ssh -p 2222 <user>@127.0.0.1              # host port 2222 → guest port 22
+ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password \
+    -p 2222 <user>@127.0.0.1              # must fail: Permission denied (publickey)
+```
 
 ## 13. Development and tests
 
