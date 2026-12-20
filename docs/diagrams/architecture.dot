@@ -1,6 +1,6 @@
 // Architecture diagram for the report. Render: dot -Tpng -Gdpi=200 architecture.dot -o architecture.png
 digraph devops {
-  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.45, pad=0.2];
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, nodesep=0.25, ranksep=0.3, pad=0.2];
   node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#f5f7fa", color="#52606d"];
   edge  [fontname="Helvetica", fontsize=8, color="#52606d"];
 
