@@ -192,9 +192,13 @@ deploy_code() {
             "${SRC_DIR}/app/" "${APP_DIR}/app/" 2>/dev/null | sed 's/^/    [dry-run] /' || true
         return
     fi
-    changes=$(rsync -a --delete --itemize-changes --exclude '__pycache__/' \
+    # Ignore pure directory-timestamp updates (".d..t......"): compiling .pyc
+    # files below changes directory mtimes and must not count as a code change.
+    local raw
+    raw=$(rsync -a --delete --itemize-changes --exclude '__pycache__/' \
         --chown="root:${APP_USER}" --chmod=D0750,F0640 \
         "${SRC_DIR}/app/" "${APP_DIR}/app/")
+    changes=$(grep -Ev '^\.d\.\.t\.+ ' <<< "$raw" || true)
     if [[ -n "$changes" ]]; then
         info "Application files updated:"; printf '    %s\n' "$changes"
         CHANGED_APP=1
@@ -372,8 +376,12 @@ configure_firewall() {
     done
     run ufw allow 80/tcp comment 'HTTP (nginx)'
     run ufw allow 443/tcp comment 'HTTPS (nginx)'
-    run ufw default deny incoming
-    run ufw default allow outgoing
+    if ufw status verbose 2>/dev/null | grep -q "Default: deny (incoming), allow (outgoing)"; then
+        info "UFW defaults already deny incoming / allow outgoing"
+    else
+        run ufw default deny incoming
+        run ufw default allow outgoing
+    fi
     # Note: we never run 'ufw reset'.
     if ufw status 2>/dev/null | grep -q "^Status: active"; then
         info "UFW already active; rules updated"
