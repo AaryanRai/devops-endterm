@@ -305,6 +305,37 @@ install_logrotate() {
         "/etc/logrotate.d/${APP_NAME}" 0644 root:root || true
 }
 
+install_monitoring() {
+    step "Monitoring: health_check.sh + systemd timer"
+    local changed=0 f
+    for f in scripts/health_check.sh config/monitor.env.example \
+             deploy/systemd/devops-healthcheck.service deploy/systemd/devops-healthcheck.timer; do
+        [[ -f "${SRC_DIR}/${f}" ]] || die "Missing source file: ${SRC_DIR}/${f}"
+    done
+    install_if_changed "${SRC_DIR}/scripts/health_check.sh" "${APP_DIR}/scripts/health_check.sh" \
+        0750 "root:${APP_USER}" || true
+
+    local mon_env="${CONF_DIR}/monitor.env"
+    if [[ -f "$mon_env" ]]; then
+        info "Preserving existing ${mon_env}"
+    else
+        run install -m 0644 -o root -g root "${SRC_DIR}/config/monitor.env.example" "$mon_env"
+    fi
+
+    for f in devops-healthcheck.service devops-healthcheck.timer; do
+        install_if_changed "${SRC_DIR}/deploy/systemd/${f}" "/etc/systemd/system/${f}" 0644 root:root \
+            && changed=1
+    done
+    if (( changed )); then
+        run systemctl daemon-reload
+    fi
+    if (( ! DRY_RUN )); then
+        systemd-analyze verify /etc/systemd/system/devops-healthcheck.service \
+            /etc/systemd/system/devops-healthcheck.timer || die "health check units failed validation"
+    fi
+    run systemctl enable --now devops-healthcheck.timer --quiet
+}
+
 ssh_ports() {
     # Ports sshd is configured for, plus anything sshd/ssh.socket actually
     # listens on. Never the VirtualBox host-side forward (e.g. 2222).
@@ -372,6 +403,18 @@ verify() {
     if ss -Htln | awk '{print $4}' | grep -Eq '^(0\.0\.0\.0|\*|\[::\]):8000$'; then
         die "Gunicorn is listening on a public interface"
     fi
+    info "Running health_check.sh once as ${APP_USER}:"
+    local rc out
+    # 'a && b || c' form: a non-zero status here is data, not a script error
+    out=$(runuser -u "$APP_USER" -- "${APP_DIR}/scripts/health_check.sh" \
+        -c "${CONF_DIR}/monitor.env" 2>&1) && rc=0 || rc=$?
+    printf '%s\n' "$out" | sed 's/^/    /'
+    case $rc in
+        0) info "health_check.sh: OK" ;;
+        1) warn "health_check.sh: WARNING (threshold exceeded, see above)" ;;
+        *) die "health_check.sh reported CRITICAL/UNKNOWN (exit ${rc})" ;;
+    esac
+    systemctl list-timers devops-healthcheck.timer --no-pager | sed 's/^/    /'
     (( CONFIGURE_UFW )) && ufw status verbose | sed 's/^/    /'
     info "Setup complete. Open http://<vm-ip>/ or the VirtualBox-forwarded host port."
 }
@@ -393,6 +436,7 @@ main() {
     install_systemd_unit
     configure_nginx
     install_logrotate
+    install_monitoring
     configure_firewall
     verify
 }
