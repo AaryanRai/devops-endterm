@@ -1,0 +1,97 @@
+2026-12-21 01:29:23 [INFO ] setup.sh starting (dry-run=0)
+
+==> Preflight checks
+2026-12-21 01:29:23 [INFO ] OS: Ubuntu 24.04.5 LTS (aarch64)
+2026-12-21 01:29:23 [INFO ] Source directory: /home/aaryan-rai/devops-endterm
+
+==> Installing packages
+2026-12-21 01:29:23 [INFO ] All required packages already installed
+
+==> Service account 'devopsapp'
+2026-12-21 01:29:23 [INFO ] User devopsapp exists: uid=997(devopsapp) gid=984(devopsapp) groups=984(devopsapp)
+
+==> Directories and permissions
+
+==> Deploying application code to /opt/devops-webapp
+2026-12-21 01:29:23 [INFO ] Application files unchanged
+2026-12-21 01:29:23 [INFO ] unchanged: /opt/devops-webapp/config/gunicorn.conf.py
+2026-12-21 01:29:23 [INFO ] unchanged: /opt/devops-webapp/requirements.txt
+
+==> Python virtual environment /opt/devops-webapp/venv
+2026-12-21 01:29:23 [INFO ] virtualenv exists (Python 3.12.3)
+2026-12-21 01:29:23 [INFO ] Dependencies up to date (requirements.txt unchanged)
+
+==> Runtime configuration in /etc/devops-webapp
+2026-12-21 01:29:23 [INFO ] Preserving existing /etc/devops-webapp/app.env (not overwritten)
+
+==> systemd service devops-webapp.service
+2026-12-21 01:29:23 [INFO ] unchanged: /etc/systemd/system/devops-webapp.service
+2026-12-21 01:29:24 [INFO ] systemd-analyze verify OK: devops-webapp.service 
+2026-12-21 01:29:24 [INFO ] devops-webapp.service already running with current code
+
+==> Nginx reverse proxy
+2026-12-21 01:29:24 [INFO ] unchanged: /etc/nginx/sites-available/devops-webapp
+    nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+    nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+==> Log rotation
+2026-12-21 01:29:25 [INFO ] unchanged: /etc/logrotate.d/devops-webapp
+
+==> Monitoring: health_check.sh + systemd timer
+2026-12-21 01:29:25 [INFO ] unchanged: /opt/devops-webapp/scripts/health_check.sh
+2026-12-21 01:29:25 [INFO ] Preserving existing /etc/devops-webapp/monitor.env
+2026-12-21 01:29:25 [INFO ] unchanged: /etc/systemd/system/devops-healthcheck.service
+2026-12-21 01:29:25 [INFO ] unchanged: /etc/systemd/system/devops-healthcheck.timer
+2026-12-21 01:29:25 [INFO ] systemd-analyze verify OK: devops-healthcheck.service devops-healthcheck.timer 
+
+==> Firewall (UFW)
+2026-12-21 01:29:25 [INFO ] Detected SSH port(s) in the guest: 22
+Skipping adding existing rule
+Skipping adding existing rule (v6)
+Skipping adding existing rule
+Skipping adding existing rule (v6)
+Skipping adding existing rule
+Skipping adding existing rule (v6)
+2026-12-21 01:29:25 [INFO ] UFW defaults already deny incoming / allow outgoing
+2026-12-21 01:29:25 [INFO ] UFW already active; rules updated
+
+==> Verification
+2026-12-21 01:29:25 [INFO ] devops-webapp: active (enabled)
+2026-12-21 01:29:25 [INFO ] nginx: active (enabled)
+2026-12-21 01:29:25 [INFO ] Gunicorn upstream http://127.0.0.1:8000/ -> HTTP 200
+2026-12-21 01:29:25 [INFO ] Through Nginx http://127.0.0.1/ -> HTTP 200
+2026-12-21 01:29:25 [INFO ] Through Nginx http://127.0.0.1/health -> HTTP 200 {"checks":{"application":"ok","configuration":"ok","maintenance_mode":"off"},"environment":"production","hostname":"Mac","service":"DevOps Web App","status":"ok","timestamp":"2026-12-20T19:59:25+00:00","uptime_seconds":5.8,"version":"1.0.0"}
+
+2026-12-21 01:29:25 [INFO ] Listening sockets (app must be on 127.0.0.1:8000 only):
+    LISTEN 0      511          0.0.0.0:80    0.0.0.0:* users:(("nginx",pid=19020,fd=5),("nginx",pid=19019,fd=5),("nginx",pid=12246,fd=5))         
+    LISTEN 0      2048       127.0.0.1:8000  0.0.0.0:* users:(("gunicorn",pid=17597,fd=5),("gunicorn",pid=17596,fd=5),("gunicorn",pid=17570,fd=5))
+    LISTEN 0      511             [::]:80       [::]:* users:(("nginx",pid=19020,fd=6),("nginx",pid=19019,fd=6),("nginx",pid=12246,fd=6))         
+2026-12-21 01:29:25 [INFO ] Running health_check.sh once as devopsapp:
+    2026-12-21T01:29:25+0530 [INFO    ] start          host=Mac user=devopsapp config=/etc/devops-webapp/monitor.env
+    2026-12-21T01:29:25+0530 [OK      ] disk:/         usage 55% (warn 80%, crit 90%)
+    2026-12-21T01:29:25+0530 [OK      ] memory         usage 51.1% (1988 MiB of 3891 MiB, warn 80%, crit 90%)
+    2026-12-21T01:29:27+0530 [OK      ] cpu            utilisation 4.6% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+    2026-12-21T01:29:27+0530 [OK      ] http:nginx     http://127.0.0.1/health HTTP 200 in 0.005380s
+    2026-12-21T01:29:27+0530 [OK      ] http:upstream  http://127.0.0.1:8000/health HTTP 200 in 0.002720s
+    2026-12-21T01:29:27+0530 [OK      ] summary        overall status OK (exit 0)
+2026-12-21 01:29:27 [INFO ] health_check.sh: OK
+    NEXT                        LEFT LAST                              PASSED UNIT                     ACTIVATES
+    Mon 2026-12-21 01:30:00 IST  32s Mon 2026-12-21 01:25:03 IST 4min 24s ago devops-healthcheck.timer devops-healthcheck.service
+    
+    1 timers listed.
+    Pass --all to see loaded but inactive timers, too.
+    Status: active
+    Logging: on (low)
+    Default: deny (incoming), allow (outgoing), disabled (routed)
+    New profiles: skip
+    
+    To                         Action      From
+    --                         ------      ----
+    22/tcp                     ALLOW IN    Anywhere                   # SSH
+    80/tcp                     ALLOW IN    Anywhere                   # HTTP (nginx)
+    443/tcp                    ALLOW IN    Anywhere                   # HTTPS (nginx)
+    22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH
+    80/tcp (v6)                ALLOW IN    Anywhere (v6)              # HTTP (nginx)
+    443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS (nginx)
+    
+2026-12-21 01:29:27 [INFO ] Setup complete. Open http://<vm-ip>/ or the VirtualBox-forwarded host port.
