@@ -1,0 +1,33 @@
+# UFW firewall
+# captured 2026-12-21 01:21:03 IST on Mac
+
+$ ufw status verbose
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                   # SSH
+80/tcp                     ALLOW IN    Anywhere                   # HTTP (nginx)
+443/tcp                    ALLOW IN    Anywhere                   # HTTPS (nginx)
+22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH
+80/tcp (v6)                ALLOW IN    Anywhere (v6)              # HTTP (nginx)
+443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS (nginx)
+
+[exit 0]
+
+$ ufw status numbered
+Status: active
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] 22/tcp                     ALLOW IN    Anywhere                   # SSH
+[ 2] 80/tcp                     ALLOW IN    Anywhere                   # HTTP (nginx)
+[ 3] 443/tcp                    ALLOW IN    Anywhere                   # HTTPS (nginx)
+[ 4] 22/tcp (v6)                ALLOW IN    Anywhere (v6)              # SSH
+[ 5] 80/tcp (v6)                ALLOW IN    Anywhere (v6)              # HTTP (nginx)
+[ 6] 443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS (nginx)
+
+[exit 0]

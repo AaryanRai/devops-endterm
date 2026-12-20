@@ -1,0 +1,76 @@
+# Health check script and timer
+# captured 2026-12-21 01:21:04 IST on Mac
+
+$ runuser -u devopsapp -- /opt/devops-webapp/scripts/health_check.sh -c /etc/devops-webapp/monitor.env
+2026-12-21T01:21:04+0530 [INFO    ] start          host=Mac user=devopsapp config=/etc/devops-webapp/monitor.env
+2026-12-21T01:21:04+0530 [OK      ] disk:/         usage 55% (warn 80%, crit 90%)
+2026-12-21T01:21:04+0530 [OK      ] memory         usage 48.8% (1897 MiB of 3891 MiB, warn 80%, crit 90%)
+2026-12-21T01:21:06+0530 [OK      ] cpu            utilisation 6.9% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T01:21:06+0530 [OK      ] http:nginx     http://127.0.0.1/health HTTP 200 in 0.007257s
+2026-12-21T01:21:06+0530 [OK      ] http:upstream  http://127.0.0.1:8000/health HTTP 200 in 0.001003s
+2026-12-21T01:21:06+0530 [OK      ] summary        overall status OK (exit 0)
+[exit 0]
+
+$ runuser -u devopsapp -- env DISK_WARN=10 MEM_WARN=5 /opt/devops-webapp/scripts/health_check.sh -c /etc/devops-webapp/monitor.env
+2026-12-21T01:21:06+0530 [INFO    ] start          host=Mac user=devopsapp config=/etc/devops-webapp/monitor.env
+2026-12-21T01:21:06+0530 [WARNING ] disk:/         usage 55% (warn 10%, crit 90%)
+2026-12-21T01:21:06+0530 [WARNING ] memory         usage 48.8% (1897 MiB of 3891 MiB, warn 5%, crit 90%)
+2026-12-21T01:21:08+0530 [OK      ] cpu            utilisation 4.3% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T01:21:08+0530 [OK      ] http:nginx     http://127.0.0.1/health HTTP 200 in 0.002032s
+2026-12-21T01:21:08+0530 [OK      ] http:upstream  http://127.0.0.1:8000/health HTTP 200 in 0.000910s
+2026-12-21T01:21:08+0530 [WARNING ] summary        overall status WARNING (exit 1)
+[exit 1]
+
+$ runuser -u devopsapp -- env HEALTH_URL=http://127.0.0.1/does-not-exist UPSTREAM_URL=http://127.0.0.1:8001/health /opt/devops-webapp/scripts/health_check.sh -c /etc/devops-webapp/monitor.env
+2026-12-21T01:21:08+0530 [INFO    ] start          host=Mac user=devopsapp config=/etc/devops-webapp/monitor.env
+2026-12-21T01:21:08+0530 [OK      ] disk:/         usage 55% (warn 80%, crit 90%)
+2026-12-21T01:21:08+0530 [OK      ] memory         usage 49.0% (1905 MiB of 3891 MiB, warn 80%, crit 90%)
+2026-12-21T01:21:10+0530 [OK      ] cpu            utilisation 31.7% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T01:21:10+0530 [CRITICAL] http:nginx     http://127.0.0.1/does-not-exist returned HTTP 404 in 0.002651s: {"description":"The requested URL was not found on the server. If you entered the URL manually please check your spellin
+2026-12-21T01:21:10+0530 [CRITICAL] http:upstream  http://127.0.0.1:8001/health unreachable (curl exit 7: (7) Failed to connect to 127.0.0.1 port 8001 after 0 ms: Couldn't connect to server)
+2026-12-21T01:21:10+0530 [INFO    ] diagnosis      app/Gunicorn is down or unhealthy: systemctl status devops-webapp; journalctl -u devops-webapp -n 50
+2026-12-21T01:21:10+0530 [CRITICAL] summary        overall status CRITICAL (exit 2)
+[exit 2]
+
+$ systemctl list-timers devops-healthcheck.timer --no-pager
+NEXT                            LEFT LAST PASSED UNIT                     ACTIVATES
+Mon 2026-12-21 01:25:00 IST 3min 49s -         - devops-healthcheck.timer devops-healthcheck.service
+
+1 timers listed.
+Pass --all to see loaded but inactive timers, too.
+[exit 0]
+
+$ systemctl status devops-healthcheck.service --no-pager -n 0
+○ devops-healthcheck.service - devops-webapp resource and /health check
+     Loaded: loaded (/etc/systemd/system/devops-healthcheck.service; static)
+     Active: inactive (dead)
+TriggeredBy: ● devops-healthcheck.timer
+       Docs: file:///opt/devops-webapp/scripts/health_check.sh
+[exit 3]
+
+$ journalctl -u devops-healthcheck.service -n 12 --no-pager
+-- No entries --
+[exit 0]
+
+$ tail -n 20 /var/log/devops-webapp/health_check.log
+2026-12-21T01:21:04+0530 [OK      ] memory         usage 48.8% (1897 MiB of 3891 MiB, warn 80%, crit 90%)
+2026-12-21T01:21:06+0530 [OK      ] cpu            utilisation 6.9% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T01:21:06+0530 [OK      ] http:nginx     http://127.0.0.1/health HTTP 200 in 0.007257s
+2026-12-21T01:21:06+0530 [OK      ] http:upstream  http://127.0.0.1:8000/health HTTP 200 in 0.001003s
+2026-12-21T01:21:06+0530 [OK      ] summary        overall status OK (exit 0)
+2026-12-21T01:21:06+0530 [INFO    ] start          host=Mac user=devopsapp config=/etc/devops-webapp/monitor.env
+2026-12-21T01:21:06+0530 [WARNING ] disk:/         usage 55% (warn 10%, crit 90%)
+2026-12-21T01:21:06+0530 [WARNING ] memory         usage 48.8% (1897 MiB of 3891 MiB, warn 5%, crit 90%)
+2026-12-21T01:21:08+0530 [OK      ] cpu            utilisation 4.3% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T01:21:08+0530 [OK      ] http:nginx     http://127.0.0.1/health HTTP 200 in 0.002032s
+2026-12-21T01:21:08+0530 [OK      ] http:upstream  http://127.0.0.1:8000/health HTTP 200 in 0.000910s
+2026-12-21T01:21:08+0530 [WARNING ] summary        overall status WARNING (exit 1)
+2026-12-21T01:21:08+0530 [INFO    ] start          host=Mac user=devopsapp config=/etc/devops-webapp/monitor.env
+2026-12-21T01:21:08+0530 [OK      ] disk:/         usage 55% (warn 80%, crit 90%)
+2026-12-21T01:21:08+0530 [OK      ] memory         usage 49.0% (1905 MiB of 3891 MiB, warn 80%, crit 90%)
+2026-12-21T01:21:10+0530 [OK      ] cpu            utilisation 31.7% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T01:21:10+0530 [CRITICAL] http:nginx     http://127.0.0.1/does-not-exist returned HTTP 404 in 0.002651s: {"description":"The requested URL was not found on the server. If you entered the URL manually please check your spellin
+2026-12-21T01:21:10+0530 [CRITICAL] http:upstream  http://127.0.0.1:8001/health unreachable (curl exit 7: (7) Failed to connect to 127.0.0.1 port 8001 after 0 ms: Couldn't connect to server)
+2026-12-21T01:21:10+0530 [INFO    ] diagnosis      app/Gunicorn is down or unhealthy: systemctl status devops-webapp; journalctl -u devops-webapp -n 50
+2026-12-21T01:21:10+0530 [CRITICAL] summary        overall status CRITICAL (exit 2)
+[exit 0]

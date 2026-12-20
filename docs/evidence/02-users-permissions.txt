@@ -1,0 +1,77 @@
+# Service account and least-privilege permissions
+# captured 2026-12-21 01:20:56 IST on Mac
+
+$ id devopsapp
+uid=997(devopsapp) gid=984(devopsapp) groups=984(devopsapp)
+[exit 0]
+
+$ getent passwd devopsapp
+devopsapp:x:997:984:devops-webapp service account:/opt/devops-webapp:/usr/sbin/nologin
+[exit 0]
+
+$ sudo -l -U devopsapp
+User devopsapp is not allowed to run sudo on Mac.
+[exit 0]
+
+$ ls -la /opt/devops-webapp /opt/devops-webapp/app
+/opt/devops-webapp:
+total 28
+drwxr-x--- 6 root devopsapp 4096 Dec 21 01:20 .
+drwxr-xr-x 3 root root      4096 Dec 21 01:20 ..
+drwxr-x--- 4 root devopsapp 4096 Dec 21 01:17 app
+drwxr-x--- 3 root devopsapp 4096 Dec 21 01:20 config
+-rw-r----- 1 root devopsapp  121 Dec 21 01:20 requirements.txt
+drwxr-x--- 2 root devopsapp 4096 Dec 21 01:20 scripts
+drwxr-x--- 5 root devopsapp 4096 Dec 21 01:20 venv
+
+/opt/devops-webapp/app:
+total 32
+drwxr-x--- 4 root devopsapp 4096 Dec 21 01:17 .
+drwxr-x--- 6 root devopsapp 4096 Dec 21 01:20 ..
+-rw-r----- 1 root devopsapp 2533 Dec 21 01:17 config.py
+-rw-r----- 1 root devopsapp 4279 Dec 21 01:17 __init__.py
+drwxr-x--- 2 root devopsapp 4096 Dec 21 01:20 __pycache__
+drwxr-x--- 2 root devopsapp 4096 Dec 21 00:42 templates
+-rw-r----- 1 root devopsapp  311 Dec 21 00:41 wsgi.py
+[exit 0]
+
+$ namei -l /opt/devops-webapp/app/__init__.py
+f: /opt/devops-webapp/app/__init__.py
+drwxr-xr-x root root      /
+drwxr-xr-x root root      opt
+drwxr-x--- root devopsapp devops-webapp
+drwxr-x--- root devopsapp app
+-rw-r----- root devopsapp __init__.py
+[exit 0]
+
+$ stat -c '%A %U:%G %n' /etc/devops-webapp /etc/devops-webapp/*
+drwxr-xr-x root:root /etc/devops-webapp
+-rw------- root:root /etc/devops-webapp/app.env
+-rw-r--r-- root:root /etc/devops-webapp/monitor.env
+[exit 0]
+
+$ ls -la /var/log/devops-webapp
+total 28
+drwxr-s---  2 devopsapp adm     4096 Dec 21 01:20 .
+drwxrwxr-x 18 root      syslog  4096 Dec 21 01:20 ..
+-rw-r--r--  1 devopsapp adm     3119 Dec 21 01:20 health_check.log
+-rw-r--r--  1 root      root   14814 Dec 21 01:20 setup.log
+[exit 0]
+
+$ runuser -u devopsapp -- test -r /etc/devops-webapp/app.env && echo 'app.env READABLE by devopsapp' || echo 'app.env not readable by devopsapp (expected: systemd reads it as root)'
+app.env not readable by devopsapp (expected: systemd reads it as root)
+[exit 0]
+
+$ runuser -u devopsapp -- touch /opt/devops-webapp/app/probe 2>&1 || echo 'devopsapp cannot modify its own code (expected)'
+touch: cannot touch '/opt/devops-webapp/app/probe': Permission denied
+devopsapp cannot modify its own code (expected)
+[exit 0]
+
+$ runuser -u nobody -- ls /opt/devops-webapp 2>&1 || echo 'other users cannot read the app directory (expected)'
+ls: cannot open directory '/opt/devops-webapp': Permission denied
+other users cannot read the app directory (expected)
+[exit 0]
+
+$ grep -c '^[A-Z_]*=' /etc/devops-webapp/app.env | sed 's/^/number of settings in app.env (values not shown): /'
+number of settings in app.env (values not shown): 11
+[exit 0]

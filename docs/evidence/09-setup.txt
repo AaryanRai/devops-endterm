@@ -1,0 +1,29 @@
+# setup.sh runs (idempotency)
+# captured 2026-12-21 01:21:10 IST on Mac
+
+$ grep -E 'setup.sh starting|unchanged|Preserving|All required packages|already running|installing:|Setup complete|ERROR' /var/log/devops-webapp/setup.log | tail -n 60
+2026-12-21 01:19:50 [INFO ] setup.sh starting (dry-run=0)
+2026-12-21 01:20:06 [INFO ] installing: /opt/devops-webapp/config/gunicorn.conf.py
+2026-12-21 01:20:06 [INFO ] installing: /opt/devops-webapp/requirements.txt
+2026-12-21 01:20:12 [INFO ] installing: /etc/systemd/system/devops-webapp.service
+2026-12-21 01:20:13 [INFO ] installing: /etc/nginx/sites-available/devops-webapp
+2026-12-21 01:20:14 [INFO ] installing: /etc/logrotate.d/devops-webapp
+2026-12-21 01:20:14 [INFO ] installing: /opt/devops-webapp/scripts/health_check.sh
+2026-12-21 01:20:14 [INFO ] installing: /etc/systemd/system/devops-healthcheck.service
+2026-12-21 01:20:14 [INFO ] installing: /etc/systemd/system/devops-healthcheck.timer
+2026-12-21 01:20:18 [INFO ] Setup complete. Open http://<vm-ip>/ or the VirtualBox-forwarded host port.
+2026-12-21 01:20:18 [INFO ] setup.sh starting (dry-run=0)
+2026-12-21 01:20:18 [INFO ] All required packages already installed
+2026-12-21 01:20:19 [INFO ] unchanged: /opt/devops-webapp/config/gunicorn.conf.py
+2026-12-21 01:20:19 [INFO ] unchanged: /opt/devops-webapp/requirements.txt
+2026-12-21 01:20:19 [INFO ] Dependencies up to date (requirements.txt unchanged)
+2026-12-21 01:20:19 [INFO ] Preserving existing /etc/devops-webapp/app.env (not overwritten)
+2026-12-21 01:20:19 [INFO ] unchanged: /etc/systemd/system/devops-webapp.service
+2026-12-21 01:20:19 [INFO ] unchanged: /etc/nginx/sites-available/devops-webapp
+2026-12-21 01:20:20 [INFO ] unchanged: /etc/logrotate.d/devops-webapp
+2026-12-21 01:20:20 [INFO ] unchanged: /opt/devops-webapp/scripts/health_check.sh
+2026-12-21 01:20:20 [INFO ] Preserving existing /etc/devops-webapp/monitor.env
+2026-12-21 01:20:20 [INFO ] unchanged: /etc/systemd/system/devops-healthcheck.service
+2026-12-21 01:20:20 [INFO ] unchanged: /etc/systemd/system/devops-healthcheck.timer
+2026-12-21 01:20:25 [INFO ] Setup complete. Open http://<vm-ip>/ or the VirtualBox-forwarded host port.
+[exit 0]

@@ -1,0 +1,47 @@
+# SSH configuration and authentication
+# captured 2026-12-21 01:21:03 IST on Mac
+
+$ sshd -T | grep -Ei '^(port|passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication|permitrootlogin) '
+port 22
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no
+[exit 0]
+
+$ ls -l /etc/ssh/sshd_config.d/
+total 4
+-rw-r--r-- 1 root root 195 Dec 21 01:20 01-devops-hardening.conf
+[exit 0]
+
+$ cat /etc/ssh/sshd_config.d/01-devops-hardening.conf 2>/dev/null || echo 'hardening drop-in not installed yet'
+# Managed by devops-webapp scripts/harden_ssh.sh: key-only SSH login
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+PubkeyAuthentication yes
+PermitRootLogin no
+[exit 0]
+
+$ stat -c '%a %U %n' ~aaryan-rai/.ssh ~aaryan-rai/.ssh/authorized_keys
+700 aaryan-rai /home/aaryan-rai/.ssh
+600 aaryan-rai /home/aaryan-rai/.ssh/authorized_keys
+[exit 0]
+
+$ ssh-keygen -l -f ~aaryan-rai/.ssh/authorized_keys || echo 'no keys installed'
+256 SHA256:yTnvnR47kLO/YdWbvfNr8KPWjSR4i3n1GDKI3elC34U aaryanrai@Aaryans-MacBook-Pro.local (ED25519)
+[exit 0]
+
+$ journalctl -u ssh --no-pager | grep -E 'Accepted (password|publickey)' | tail -n 6
+Nov 20 23:22:34 Mac sshd[7989]: Accepted password for aaryan-rai from 10.0.2.2 port 50028 ssh2
+Dec 20 23:21:15 Mac sshd[2844]: Accepted password for aaryan-rai from 10.0.2.2 port 58596 ssh2
+Dec 21 00:04:39 Mac sshd[2157]: Accepted password for aaryan-rai from 10.0.2.2 port 58909 ssh2
+Dec 21 00:20:04 Mac sshd[2621]: Accepted password for aaryan-rai from 10.0.2.2 port 59035 ssh2
+Dec 21 01:07:45 Mac sshd[8756]: Accepted password for aaryan-rai from 10.0.2.2 port 59525 ssh2
+Dec 21 01:07:45 Mac sshd[8861]: Accepted publickey for aaryan-rai from 10.0.2.2 port 59526 ssh2: ED25519 SHA256:yTnvnR47kLO/YdWbvfNr8KPWjSR4i3n1GDKI3elC34U
+[exit 0]
+
+$ runuser -u aaryan-rai -- ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive aaryan-rai@127.0.0.1 true
+Warning: Permanently added '127.0.0.1' (ED25519) to the list of known hosts.
+aaryan-rai@127.0.0.1: Permission denied (publickey).
+[exit 255]

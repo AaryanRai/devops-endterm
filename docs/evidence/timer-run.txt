@@ -1,0 +1,29 @@
+# First scheduled run of devops-healthcheck.timer (captured 2026-12-21 01:25:17 IST)
+
+$ systemctl list-timers devops-healthcheck.timer --no-pager
+NEXT                            LEFT LAST                         PASSED UNIT                     ACTIVATES
+Mon 2026-12-21 01:30:00 IST 4min 42s Mon 2026-12-21 01:25:03 IST 13s ago devops-healthcheck.timer devops-healthcheck.service
+
+1 timers listed.
+Pass --all to see loaded but inactive timers, too.
+
+$ journalctl -u devops-healthcheck.service --no-pager
+Dec 21 01:25:03 Mac systemd[1]: Starting devops-healthcheck.service - devops-webapp resource and /health check...
+Dec 21 01:25:04 Mac health_check.sh[16779]: 2026-12-21T01:25:04+0530 [INFO    ] start          host=Mac user=devopsapp config=/etc/devops-webapp/monitor.env
+Dec 21 01:25:04 Mac health_check.sh[16779]: 2026-12-21T01:25:04+0530 [OK      ] disk:/         usage 55% (warn 80%, crit 90%)
+Dec 21 01:25:04 Mac health_check.sh[16779]: 2026-12-21T01:25:04+0530 [OK      ] memory         usage 48.6% (1892 MiB of 3891 MiB, warn 80%, crit 90%)
+Dec 21 01:25:06 Mac health_check.sh[16779]: 2026-12-21T01:25:06+0530 [OK      ] cpu            utilisation 7.2% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+Dec 21 01:25:06 Mac health_check.sh[16779]: 2026-12-21T01:25:06+0530 [OK      ] http:nginx     http://127.0.0.1/health HTTP 200 in 0.026840s
+Dec 21 01:25:06 Mac health_check.sh[16779]: 2026-12-21T01:25:06+0530 [OK      ] http:upstream  http://127.0.0.1:8000/health HTTP 200 in 0.001223s
+Dec 21 01:25:06 Mac health_check.sh[16779]: 2026-12-21T01:25:06+0530 [OK      ] summary        overall status OK (exit 0)
+Dec 21 01:25:06 Mac systemd[1]: devops-healthcheck.service: Deactivated successfully.
+Dec 21 01:25:06 Mac systemd[1]: Finished devops-healthcheck.service - devops-webapp resource and /health check.
+
+$ tail -n 7 /var/log/devops-webapp/health_check.log
+2026-12-21T01:25:04+0530 [INFO    ] start          host=Mac user=devopsapp config=/etc/devops-webapp/monitor.env
+2026-12-21T01:25:04+0530 [OK      ] disk:/         usage 55% (warn 80%, crit 90%)
+2026-12-21T01:25:04+0530 [OK      ] memory         usage 48.6% (1892 MiB of 3891 MiB, warn 80%, crit 90%)
+2026-12-21T01:25:06+0530 [OK      ] cpu            utilisation 7.2% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T01:25:06+0530 [OK      ] http:nginx     http://127.0.0.1/health HTTP 200 in 0.026840s
+2026-12-21T01:25:06+0530 [OK      ] http:upstream  http://127.0.0.1:8000/health HTTP 200 in 0.001223s
+2026-12-21T01:25:06+0530 [OK      ] summary        overall status OK (exit 0)

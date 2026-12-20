@@ -1,0 +1,17 @@
+# Mac-side checks, verified from the SERVER's own logs (the Mac terminal output itself was not pasted)
+# captured 2026-12-21 01:22:52 IST on Mac
+# 10.0.2.2 = VirtualBox NAT gateway = connections arriving from the Mac via port forwards 2222->22 and 8080->80
+
+$ journalctl -u ssh --since "01:20:30" | grep -E "Reload|Accepted|Connection closed"
+Dec 21 01:20:55 Mac systemd[1]: Reloaded ssh.service - OpenBSD Secure Shell server.
+Dec 21 01:21:04 Mac sshd[16097]: Connection closed by authenticating user aaryan-rai 127.0.0.1 port 40810 [preauth]
+Dec 21 01:21:24 Mac sshd[16313]: Accepted publickey for aaryan-rai from 10.0.2.2 port 59642 ssh2: ED25519 SHA256:yTnvnR47kLO/YdWbvfNr8KPWjSR4i3n1GDKI3elC34U
+Dec 21 01:21:25 Mac sshd[16363]: Connection closed by authenticating user aaryan-rai 10.0.2.2 port 59643 [preauth]
+
+# 01:21:04 127.0.0.1 = collect_evidence.sh password-only test (BatchMode) -> refused
+# 01:21:24 10.0.2.2  = key login from the Mac after hardening -> accepted (publickey)
+# 01:21:25 10.0.2.2  = password-only attempt from the Mac -> closed in preauth (no password method offered)
+
+$ grep "^10.0.2.2 " /var/log/nginx/devops-webapp.access.log
+10.0.2.2 - - [21/Dec/2026:01:21:25 +0530] "GET /health HTTP/1.1" 200 243 "-" "curl/8.7.1"
+# curl/8.7.1 is the Mac's curl (the VM has curl 8.5.0): http://127.0.0.1:8080/health on the Mac reached Nginx in the guest

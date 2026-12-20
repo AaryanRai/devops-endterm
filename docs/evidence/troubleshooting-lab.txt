@@ -1,0 +1,292 @@
+Troubleshooting lab run: 2026-12-21 01:20:25 IST on Mac by aaryan-rai
+
+================================================================
+## EXERCISE 1: application service stopped (upstream failure)
+================================================================
+
+# Baseline: everything healthy
+
+$ systemctl is-active devops-webapp nginx
+active
+active
+[exit 0]
+
+$ curl -sS -i http://127.0.0.1/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Sun, 20 Dec 2026 19:50:25 GMT
+Content-Type: application/json
+Content-Length: 242
+Connection: keep-alive
+Cache-Control: no-store
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+{"checks":{"application":"ok","configuration":"ok","maintenance_mode":"off"},"environment":"production","hostname":"Mac","service":"DevOps Web App","status":"ok","timestamp":"2026-12-20T19:50:25+00:00","uptime_seconds":5.4,"version":"1.0.0"}
+[exit 0]
+
+# BREAK: stop the Gunicorn service
+
+$ systemctl stop devops-webapp
+[exit 0]
+
+# SYMPTOM: Nginx is up, but returns 502 Bad Gateway
+
+$ curl -sS -i http://127.0.0.1/health
+HTTP/1.1 502 Bad Gateway
+Server: nginx
+Date: Sun, 20 Dec 2026 19:50:25 GMT
+Content-Type: text/html
+Content-Length: 150
+Connection: keep-alive
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+<html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx</center>
+</body>
+</html>
+[exit 0]
+
+# DIAGNOSE layer by layer
+
+$ curl -sS http://127.0.0.1:8000/health
+curl: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Couldn't connect to server
+[exit 7]
+
+$ ss -tlnp | grep -E ':(80|8000)\b'
+LISTEN 0      511          0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=14438,fd=5),("nginx",pid=14437,fd=5),("nginx",pid=12246,fd=5))
+LISTEN 0      511             [::]:80            [::]:*    users:(("nginx",pid=14438,fd=6),("nginx",pid=14437,fd=6),("nginx",pid=12246,fd=6))
+[exit 0]
+
+$ systemctl status devops-webapp --no-pager -n 5
+○ devops-webapp.service - DevOps demo web app (Flask served by Gunicorn)
+     Loaded: loaded (/etc/systemd/system/devops-webapp.service; enabled; preset: enabled)
+     Active: inactive (dead) since Mon 2026-12-21 01:20:25 IST; 65ms ago
+   Duration: 5.652s
+       Docs: https://flask.palletsprojects.com/
+             https://docs.gunicorn.org/
+    Process: 14013 ExecStart=/opt/devops-webapp/venv/bin/gunicorn --config /opt/devops-webapp/config/gunicorn.conf.py app.wsgi:app (code=exited, status=0/SUCCESS)
+   Main PID: 14013 (code=exited, status=0/SUCCESS)
+        CPU: 431ms
+
+Dec 21 01:20:25 Mac gunicorn[14135]: [2026-12-21 01:20:25 +0530] [14135] [INFO] Worker exiting (pid: 14135)
+Dec 21 01:20:25 Mac gunicorn[14163]: [2026-12-21 01:20:25 +0530] [14163] [INFO] Worker exiting (pid: 14163)
+Dec 21 01:20:25 Mac gunicorn[14013]: [2026-12-21 01:20:25 +0530] [14013] [INFO] Shutting down: Master
+Dec 21 01:20:25 Mac systemd[1]: devops-webapp.service: Deactivated successfully.
+Dec 21 01:20:25 Mac systemd[1]: Stopped devops-webapp.service - DevOps demo web app (Flask served by Gunicorn).
+[exit 3]
+
+$ tail -n 3 /var/log/nginx/devops-webapp.error.log
+2026/12/21 01:20:25 [error] 14437#14437: *15 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: _, request: "GET /health HTTP/1.1", upstream: "http://127.0.0.1:8000/health", host: "127.0.0.1"
+[exit 0]
+
+$ journalctl -u devops-webapp --since '2026-12-21 01:20:25' --no-pager
+Dec 21 01:20:25 Mac gunicorn[14163]: 2026-12-21 01:20:25,082 INFO [devops_webapp] 127.0.0.1 "GET /health" 200
+Dec 21 01:20:25 Mac gunicorn[14163]: 127.0.0.1 "GET /health HTTP/1.1" 200 242 0.013656s "curl/8.5.0"
+Dec 21 01:20:25 Mac gunicorn[14163]: 2026-12-21 01:20:25,111 INFO [devops_webapp] 127.0.0.1 "GET /health" 200
+Dec 21 01:20:25 Mac gunicorn[14163]: 127.0.0.1 "GET /health HTTP/1.1" 200 242 0.000764s "curl/8.5.0"
+Dec 21 01:20:25 Mac gunicorn[14163]: 2026-12-21 01:20:25,276 INFO [devops_webapp] 127.0.0.1 "GET /health" 200
+Dec 21 01:20:25 Mac gunicorn[14163]: 127.0.0.1 "GET /health HTTP/1.1" 200 242 0.000675s "curl/8.5.0"
+Dec 21 01:20:25 Mac systemd[1]: Stopping devops-webapp.service - DevOps demo web app (Flask served by Gunicorn)...
+Dec 21 01:20:25 Mac gunicorn[14013]: [2026-12-21 01:20:25 +0530] [14013] [INFO] Handling signal: term
+Dec 21 01:20:25 Mac gunicorn[14135]: [2026-12-21 01:20:25 +0530] [14135] [INFO] Worker exiting (pid: 14135)
+Dec 21 01:20:25 Mac gunicorn[14163]: [2026-12-21 01:20:25 +0530] [14163] [INFO] Worker exiting (pid: 14163)
+Dec 21 01:20:25 Mac gunicorn[14013]: [2026-12-21 01:20:25 +0530] [14013] [INFO] Shutting down: Master
+Dec 21 01:20:25 Mac systemd[1]: devops-webapp.service: Deactivated successfully.
+Dec 21 01:20:25 Mac systemd[1]: Stopped devops-webapp.service - DevOps demo web app (Flask served by Gunicorn).
+[exit 0]
+
+$ runuser -u devopsapp -- /opt/devops-webapp/scripts/health_check.sh -c /etc/devops-webapp/monitor.env
+2026-12-21T01:20:25+0530 [INFO    ] start          host=Mac user=devopsapp config=/etc/devops-webapp/monitor.env
+2026-12-21T01:20:25+0530 [OK      ] disk:/         usage 55% (warn 80%, crit 90%)
+2026-12-21T01:20:25+0530 [OK      ] memory         usage 48.3% (1878 MiB of 3891 MiB, warn 80%, crit 90%)
+2026-12-21T01:20:27+0530 [OK      ] cpu            utilisation 7.7% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T01:20:27+0530 [CRITICAL] http:nginx     http://127.0.0.1/health returned HTTP 502 in 0.000471s: <html><head><title>502 Bad Gateway</title></head><body><center><h1>502 Bad Gateway</h1></center><hr><center>nginx</c
+2026-12-21T01:20:27+0530 [CRITICAL] http:upstream  http://127.0.0.1:8000/health unreachable (curl exit 7: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Couldn't connect to server)
+2026-12-21T01:20:27+0530 [INFO    ] diagnosis      app/Gunicorn is down or unhealthy: systemctl status devops-webapp; journalctl -u devops-webapp -n 50
+2026-12-21T01:20:27+0530 [CRITICAL] summary        overall status CRITICAL (exit 2)
+[exit 2]
+
+# ROOT CAUSE: no process listening on 127.0.0.1:8000, so Nginx's connect() to the upstream is refused (errno 111)
+
+# FIX: start the service and verify each layer
+
+$ systemctl start devops-webapp
+[exit 0]
+
+$ systemctl is-active devops-webapp
+active
+[exit 0]
+
+$ ss -tlnp | grep -E ':(80|8000)\b'
+LISTEN 0      511          0.0.0.0:80         0.0.0.0:*    users:(("nginx",pid=14438,fd=5),("nginx",pid=14437,fd=5),("nginx",pid=12246,fd=5))         
+LISTEN 0      2048       127.0.0.1:8000       0.0.0.0:*    users:(("gunicorn",pid=15776,fd=5),("gunicorn",pid=15775,fd=5),("gunicorn",pid=15771,fd=5))
+LISTEN 0      511             [::]:80            [::]:*    users:(("nginx",pid=14438,fd=6),("nginx",pid=14437,fd=6),("nginx",pid=12246,fd=6))         
+[exit 0]
+
+$ curl -sS -i http://127.0.0.1/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Sun, 20 Dec 2026 19:50:28 GMT
+Content-Type: application/json
+Content-Length: 242
+Connection: keep-alive
+Cache-Control: no-store
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+{"checks":{"application":"ok","configuration":"ok","maintenance_mode":"off"},"environment":"production","hostname":"Mac","service":"DevOps Web App","status":"ok","timestamp":"2026-12-20T19:50:28+00:00","uptime_seconds":0.4,"version":"1.0.0"}
+[exit 0]
+
+$ runuser -u devopsapp -- /opt/devops-webapp/scripts/health_check.sh -c /etc/devops-webapp/monitor.env
+2026-12-21T01:20:28+0530 [INFO    ] start          host=Mac user=devopsapp config=/etc/devops-webapp/monitor.env
+2026-12-21T01:20:28+0530 [OK      ] disk:/         usage 55% (warn 80%, crit 90%)
+2026-12-21T01:20:28+0530 [OK      ] memory         usage 48.7% (1896 MiB of 3891 MiB, warn 80%, crit 90%)
+2026-12-21T01:20:30+0530 [OK      ] cpu            utilisation 3.6% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T01:20:30+0530 [OK      ] http:nginx     http://127.0.0.1/health HTTP 200 in 0.008781s
+2026-12-21T01:20:30+0530 [OK      ] http:upstream  http://127.0.0.1:8000/health HTTP 200 in 0.002746s
+2026-12-21T01:20:30+0530 [OK      ] summary        overall status OK (exit 0)
+[exit 0]
+
+# BONUS: Restart=on-failure (process killed instead of stopped cleanly)
+
+$ systemctl show devops-webapp -p MainPID -p NRestarts
+MainPID=15771
+NRestarts=0
+[exit 0]
+
+$ systemctl kill --signal=SIGKILL devops-webapp
+[exit 0]
+
+$ systemctl show devops-webapp -p MainPID -p NRestarts
+MainPID=15846
+NRestarts=1
+[exit 0]
+
+$ journalctl -u devops-webapp --since '-15s' --no-pager | grep -Ei 'killed|restart|Started|Booting' | tail -n 6
+Dec 21 01:20:27 Mac gunicorn[15776]: [2026-12-21 01:20:27 +0530] [15776] [INFO] Booting worker with pid: 15776
+Dec 21 01:20:30 Mac systemd[1]: devops-webapp.service: Main process exited, code=killed, status=9/KILL
+Dec 21 01:20:33 Mac systemd[1]: devops-webapp.service: Scheduled restart job, restart counter is at 1.
+Dec 21 01:20:33 Mac systemd[1]: Started devops-webapp.service - DevOps demo web app (Flask served by Gunicorn).
+Dec 21 01:20:33 Mac gunicorn[15847]: [2026-12-21 01:20:33 +0530] [15847] [INFO] Booting worker with pid: 15847
+Dec 21 01:20:33 Mac gunicorn[15848]: [2026-12-21 01:20:33 +0530] [15848] [INFO] Booting worker with pid: 15848
+[exit 0]
+
+$ curl -sS -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1/health
+HTTP 200
+[exit 0]
+
+================================================================
+## EXERCISE 2: invalid Nginx configuration
+================================================================
+
+# SAFETY: back up the known-good site config first
+
+$ cp -p /etc/nginx/sites-available/devops-webapp /var/backups/devops-webapp/nginx-site.20261221-012035.conf && sha256sum /etc/nginx/sites-available/devops-webapp /var/backups/devops-webapp/nginx-site.20261221-012035.conf
+5622556ab22e08bc8948a1a811a510c91375ca668ef79af757523bf4c43ac17c  /etc/nginx/sites-available/devops-webapp
+5622556ab22e08bc8948a1a811a510c91375ca668ef79af757523bf4c43ac17c  /var/backups/devops-webapp/nginx-site.20261221-012035.conf
+[exit 0]
+
+# BREAK: delete the semicolon after the first proxy_pass (a classic typo)
+
+$ diff -u /var/backups/devops-webapp/nginx-site.20261221-012035.conf /etc/nginx/sites-available/devops-webapp
+--- /var/backups/devops-webapp/nginx-site.20261221-012035.conf	2026-12-21 01:20:13.561502449 +0530
++++ /etc/nginx/sites-available/devops-webapp	2026-12-21 01:20:35.399456015 +0530
+@@ -23,7 +23,7 @@
+     add_header Referrer-Policy "no-referrer" always;
+ 
+     location / {
+-        proxy_pass http://devops_webapp;
++        proxy_pass http://devops_webapp
+         proxy_http_version 1.1;
+         proxy_set_header Connection "";
+ 
+[exit 1]
+
+# DIAGNOSE: nginx -t names the file, line and directive
+
+$ nginx -t
+2026/12/21 01:20:35 [emerg] 15865#15865: invalid number of arguments in "proxy_pass" directive in /etc/nginx/sites-enabled/devops-webapp:27
+nginx: configuration file /etc/nginx/nginx.conf test failed
+[exit 1]
+
+# A reload is refused, so the running Nginx keeps the last good config
+
+$ systemctl reload nginx
+Job for nginx.service failed.
+See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+[exit 1]
+
+$ systemctl is-active nginx
+active
+[exit 0]
+
+$ curl -sS -o /dev/null -w 'site still served: HTTP %{http_code}\n' http://127.0.0.1/health
+site still served: HTTP 200
+[exit 0]
+
+$ journalctl -u nginx --since '2026-12-21 01:20:35' --no-pager
+Dec 21 01:20:35 Mac systemd[1]: Reloading nginx.service - A high performance web server and a reverse proxy server...
+Dec 21 01:20:35 Mac nginx[15868]: 2026/12/21 01:20:35 [emerg] 15868#15868: invalid number of arguments in "proxy_pass" directive in /etc/nginx/sites-enabled/devops-webapp:27
+Dec 21 01:20:35 Mac systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE
+Dec 21 01:20:35 Mac systemd[1]: Reload failed for nginx.service - A high performance web server and a reverse proxy server.
+[exit 0]
+
+# DANGER avoided: a full restart with this config would take the site down
+
+#   (not executed: 'systemctl restart nginx' would fail ExecStartPre=nginx -t)
+
+# FIX: restore the backup, validate, reload, verify
+
+$ cp -p /var/backups/devops-webapp/nginx-site.20261221-012035.conf /etc/nginx/sites-available/devops-webapp && sha256sum /etc/nginx/sites-available/devops-webapp /var/backups/devops-webapp/nginx-site.20261221-012035.conf
+5622556ab22e08bc8948a1a811a510c91375ca668ef79af757523bf4c43ac17c  /etc/nginx/sites-available/devops-webapp
+5622556ab22e08bc8948a1a811a510c91375ca668ef79af757523bf4c43ac17c  /var/backups/devops-webapp/nginx-site.20261221-012035.conf
+[exit 0]
+
+$ nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+[exit 0]
+
+$ systemctl reload nginx
+[exit 0]
+
+$ curl -sS -i http://127.0.0.1/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Sun, 20 Dec 2026 19:50:35 GMT
+Content-Type: application/json
+Content-Length: 242
+Connection: keep-alive
+Cache-Control: no-store
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+{"checks":{"application":"ok","configuration":"ok","maintenance_mode":"off"},"environment":"production","hostname":"Mac","service":"DevOps Web App","status":"ok","timestamp":"2026-12-20T19:50:35+00:00","uptime_seconds":1.8,"version":"1.0.0"}
+[exit 0]
+
+================================================================
+## LAB COMPLETE: all services restored
+================================================================
+
+$ systemctl is-active devops-webapp nginx
+active
+active
+[exit 0]
+
+$ curl -sS -o /dev/null -w 'final: HTTP %{http_code}\n' http://127.0.0.1/
+final: HTTP 200
+[exit 0]
+Output saved to /home/aaryan-rai/devops-endterm/docs/evidence/troubleshooting-lab.txt

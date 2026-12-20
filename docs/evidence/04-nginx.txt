@@ -1,0 +1,121 @@
+# Nginx reverse proxy and HTTP verification
+# captured 2026-12-21 01:20:56 IST on Mac
+
+$ nginx -v
+nginx version: nginx/1.24.0 (Ubuntu)
+[exit 0]
+
+$ nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+[exit 0]
+
+$ ls -l /etc/nginx/sites-enabled/
+total 0
+lrwxrwxrwx 1 root root 40 Dec 21 01:20 devops-webapp -> /etc/nginx/sites-available/devops-webapp
+[exit 0]
+
+$ systemctl status nginx --no-pager -n 0
+● nginx.service - A high performance web server and a reverse proxy server
+     Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-12-21 01:20:01 IST; 54s ago
+       Docs: man:nginx(8)
+    Process: 15878 ExecReload=/usr/sbin/nginx -g daemon on; master_process on; -s reload (code=exited, status=0/SUCCESS)
+   Main PID: 12246 (nginx)
+      Tasks: 3 (limit: 4107)
+     Memory: 2.5M (peak: 5.0M)
+        CPU: 62ms
+     CGroup: /system.slice/nginx.service
+             ├─12246 "nginx: master process /usr/sbin/nginx -g daemon on; master_process on;"
+             ├─15880 "nginx: worker process"
+             └─15881 "nginx: worker process"
+[exit 0]
+
+$ curl -sS -i http://127.0.0.1/ | head -n 12
+HTTP/1.1 200 OK
+Server: nginx
+Date: Sun, 20 Dec 2026 19:50:56 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 2383
+Connection: keep-alive
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+<!DOCTYPE html>
+<html lang="en">
+[exit 0]
+
+$ curl -sS -i http://127.0.0.1/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Sun, 20 Dec 2026 19:50:56 GMT
+Content-Type: application/json
+Content-Length: 243
+Connection: keep-alive
+Cache-Control: no-store
+Cache-Control: no-store
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+{"checks":{"application":"ok","configuration":"ok","maintenance_mode":"off"},"environment":"production","hostname":"Mac","service":"DevOps Web App","status":"ok","timestamp":"2026-12-20T19:50:56+00:00","uptime_seconds":22.6,"version":"1.0.0"}
+[exit 0]
+
+$ curl -sS -i http://127.0.0.1/no-such-page
+HTTP/1.1 404 NOT FOUND
+Server: nginx
+Date: Sun, 20 Dec 2026 19:50:56 GMT
+Content-Type: application/json
+Content-Length: 172
+Connection: keep-alive
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+{"description":"The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.","error":"Not Found","status":404}
+[exit 0]
+
+$ curl -sS http://127.0.0.1:8000/health
+{"checks":{"application":"ok","configuration":"ok","maintenance_mode":"off"},"environment":"production","hostname":"Mac","service":"DevOps Web App","status":"ok","timestamp":"2026-12-20T19:50:56+00:00","uptime_seconds":22.7,"version":"1.0.0"}
+[exit 0]
+
+$ curl -sS -o /dev/null -w 'via VM IP: HTTP %{http_code} in %{time_total}s\n' http://10.0.2.15/health
+via VM IP: HTTP 200 in 0.000921s
+[exit 0]
+
+$ curl -sS -v http://127.0.0.1/health 2>&1 | grep -E '^(\*|>|<)' | head -n 25
+*   Trying 127.0.0.1:80...
+* Connected to 127.0.0.1 (127.0.0.1) port 80
+> GET /health HTTP/1.1
+> Host: 127.0.0.1
+> User-Agent: curl/8.5.0
+> Accept: */*
+> 
+< HTTP/1.1 200 OK
+< Server: nginx
+< Date: Sun, 20 Dec 2026 19:50:56 GMT
+< Content-Type: application/json
+< Content-Length: 243
+< Connection: keep-alive
+< Cache-Control: no-store
+< Cache-Control: no-store
+< X-Content-Type-Options: nosniff
+< X-Frame-Options: DENY
+< Referrer-Policy: no-referrer
+< 
+* Connection #0 to host 127.0.0.1 left intact
+[exit 0]
+
+$ curl -sk -o /dev/null -w 'HTTPS: %{http_code}\n' --max-time 3 https://127.0.0.1/ || echo 'HTTPS not served: no TLS certificate/listener configured (port 443 only allowed in UFW)'
+HTTPS: 000
+HTTPS not served: no TLS certificate/listener configured (port 443 only allowed in UFW)
+[exit 0]
+
+$ tail -n 5 /var/log/nginx/devops-webapp.access.log
+127.0.0.1 - - [21/Dec/2026:01:20:56 +0530] "GET / HTTP/1.1" 200 2383 "-" "curl/8.5.0"
+127.0.0.1 - - [21/Dec/2026:01:20:56 +0530] "GET /health HTTP/1.1" 200 243 "-" "curl/8.5.0"
+127.0.0.1 - - [21/Dec/2026:01:20:56 +0530] "GET /no-such-page HTTP/1.1" 404 172 "-" "curl/8.5.0"
+10.0.2.15 - - [21/Dec/2026:01:20:56 +0530] "GET /health HTTP/1.1" 200 243 "-" "curl/8.5.0"
+127.0.0.1 - - [21/Dec/2026:01:20:56 +0530] "GET /health HTTP/1.1" 200 243 "-" "curl/8.5.0"
+[exit 0]

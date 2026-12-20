@@ -1,0 +1,67 @@
+# systemd services
+# captured 2026-12-21 01:20:56 IST on Mac
+
+$ systemctl status devops-webapp --no-pager -n 0
+● devops-webapp.service - DevOps demo web app (Flask served by Gunicorn)
+     Loaded: loaded (/etc/systemd/system/devops-webapp.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-12-21 01:20:33 IST; 22s ago
+       Docs: https://flask.palletsprojects.com/
+             https://docs.gunicorn.org/
+   Main PID: 15846 (gunicorn)
+      Tasks: 3 (limit: 4107)
+     Memory: 41.9M (peak: 42.4M)
+        CPU: 322ms
+     CGroup: /system.slice/devops-webapp.service
+             ├─15846 /opt/devops-webapp/venv/bin/python3 /opt/devops-webapp/venv/bin/gunicorn --config /opt/devops-webapp/config/gunicorn.conf.py app.wsgi:app
+             ├─15847 /opt/devops-webapp/venv/bin/python3 /opt/devops-webapp/venv/bin/gunicorn --config /opt/devops-webapp/config/gunicorn.conf.py app.wsgi:app
+             └─15848 /opt/devops-webapp/venv/bin/python3 /opt/devops-webapp/venv/bin/gunicorn --config /opt/devops-webapp/config/gunicorn.conf.py app.wsgi:app
+[exit 0]
+
+$ systemctl is-enabled devops-webapp nginx devops-healthcheck.timer
+enabled
+enabled
+enabled
+[exit 0]
+
+$ systemctl show devops-webapp -p User -p Group -p Restart -p RestartUSec -p NRestarts -p MainPID -p EnvironmentFiles
+Restart=on-failure
+RestartUSec=3s
+MainPID=15846
+NRestarts=1
+EnvironmentFiles=/etc/devops-webapp/app.env (ignore_errors=no)
+User=devopsapp
+Group=devopsapp
+[exit 0]
+
+$ ps -o user,pid,ppid,cmd -C gunicorn
+USER         PID    PPID CMD
+devopsa+   15846       1 /opt/devops-webapp/venv/bin/python3 /opt/devops-webapp/venv/bin/gunicorn --config /opt/devops-webapp/config/gunicorn.conf.py app.wsgi:app
+devopsa+   15847   15846 /opt/devops-webapp/venv/bin/python3 /opt/devops-webapp/venv/bin/gunicorn --config /opt/devops-webapp/config/gunicorn.conf.py app.wsgi:app
+devopsa+   15848   15846 /opt/devops-webapp/venv/bin/python3 /opt/devops-webapp/venv/bin/gunicorn --config /opt/devops-webapp/config/gunicorn.conf.py app.wsgi:app
+[exit 0]
+
+$ journalctl -u devops-webapp -n 15 --no-pager
+Dec 21 01:20:33 Mac gunicorn[15846]: [2026-12-21 01:20:33 +0530] [15846] [INFO] Using worker: sync
+Dec 21 01:20:33 Mac gunicorn[15847]: [2026-12-21 01:20:33 +0530] [15847] [INFO] Booting worker with pid: 15847
+Dec 21 01:20:33 Mac gunicorn[15848]: [2026-12-21 01:20:33 +0530] [15848] [INFO] Booting worker with pid: 15848
+Dec 21 01:20:33 Mac gunicorn[15848]: 2026-12-21 01:20:33,708 INFO [devops_webapp] Application created (env=production, version=1.0.0)
+Dec 21 01:20:33 Mac gunicorn[15847]: 2026-12-21 01:20:33,718 INFO [devops_webapp] Application created (env=production, version=1.0.0)
+Dec 21 01:20:35 Mac gunicorn[15848]: 2026-12-21 01:20:35,351 INFO [devops_webapp] 127.0.0.1 "GET /health" 200
+Dec 21 01:20:35 Mac gunicorn[15848]: 127.0.0.1 "GET /health HTTP/1.1" 200 242 0.007014s "curl/8.5.0"
+Dec 21 01:20:35 Mac gunicorn[15848]: 2026-12-21 01:20:35,384 INFO [devops_webapp] 127.0.0.1 "GET /health" 200
+Dec 21 01:20:35 Mac gunicorn[15848]: 127.0.0.1 "GET /health HTTP/1.1" 200 242 0.002334s "curl/8.5.0"
+Dec 21 01:20:35 Mac gunicorn[15847]: 2026-12-21 01:20:35,445 INFO [devops_webapp] 127.0.0.1 "GET /health" 200
+Dec 21 01:20:35 Mac gunicorn[15847]: 127.0.0.1 "GET /health HTTP/1.1" 200 242 0.003557s "curl/8.5.0"
+Dec 21 01:20:35 Mac gunicorn[15847]: 2026-12-21 01:20:35,485 INFO [devops_webapp] 127.0.0.1 "GET /health" 200
+Dec 21 01:20:35 Mac gunicorn[15847]: 127.0.0.1 "GET /health HTTP/1.1" 200 242 0.000700s "curl/8.5.0"
+Dec 21 01:20:35 Mac gunicorn[15848]: 2026-12-21 01:20:35,508 INFO [devops_webapp] 127.0.0.1 "GET /" 200
+Dec 21 01:20:35 Mac gunicorn[15848]: 127.0.0.1 "GET / HTTP/1.1" 200 2383 0.004901s "curl/8.5.0"
+[exit 0]
+
+$ systemd-analyze verify /etc/systemd/system/devops-webapp.service && echo 'unit verified'
+unit verified
+[exit 0]
+
+$ systemd-analyze security devops-webapp --no-pager | tail -n 1
+→ Overall exposure level for devops-webapp.service: 3.2 OK 🙂
+[exit 0]

@@ -1,0 +1,52 @@
+# Git history
+# captured 2026-12-21 01:21:10 IST on Mac
+
+$ cd '/home/aaryan-rai/devops-endterm' && runuser -u aaryan-rai -- git log --oneline --graph --all --decorate | head -n 40
+* 0fe5e74 (HEAD -> main, origin/main) fix(setup): make validation robust before first server run
+*   bb4fff3 Merge pull request #2: system monitor and timer
+|\  
+| * fa5d83e (origin/feature/system-monitor, feature/system-monitor) feat(monitor): run health check every 5 minutes via systemd timer
+| * b83db3c feat(monitor): add health_check.sh for disk, memory, CPU and /health
+* |   c390e69 Merge pull request #1: /health JSON endpoint
+|\ \  
+| * | 15ed055 (origin/feature/health-endpoint, feature/health-endpoint) feat(setup): verify /health through Nginx after deployment
+| * | 97b0641 feat(health): add /health JSON endpoint with maintenance mode
+| |/  
+* | 2a21556 docs(report): add report draft, Graphviz architecture diagram and build script
+* | b1ec141 docs: document the README merge conflict and the branching workflow
+* |   345227f Merge branch 'docs/verify-monitoring'
+|\ \  
+| * | 7f53abe docs(readme): add monitoring and log verification commands
+* | |   10d729e Merge branch docs/verify-from-mac
+|\ \ \  
+| |/ /  
+|/| |   
+| * | d9724f9 docs(readme): add Mac-side verification through the NAT port forwards
+|/ /  
+* | 13effd4 docs: add requirements matrix, evidence checklist, viva guide and troubleshooting outline
+* | 9dd0133 docs: write README, architecture and networking documentation
+* | 6d8fbaf feat(ops): add troubleshooting lab and evidence collection scripts
+* | d84e7ab feat(security): add guarded SSH hardening script
+|/  
+* 3e57885 feat(scripts): add idempotent setup.sh for a fresh Ubuntu 24.04 VM
+* 8447baf feat(deploy): add systemd unit, Gunicorn config and Nginx reverse proxy
+* 4650fcd feat(app): add Flask application factory with home page
+* bd0f9b6 chore: initialise project structure, .gitignore and dependencies
+[exit 0]
+
+$ cd '/home/aaryan-rai/devops-endterm' && runuser -u aaryan-rai -- git tag -n
+[exit 0]
+
+$ cd '/home/aaryan-rai/devops-endterm' && runuser -u aaryan-rai -- git branch -a
+  feature/health-endpoint
+  feature/system-monitor
+* main
+  remotes/origin/feature/health-endpoint
+  remotes/origin/feature/system-monitor
+  remotes/origin/main
+[exit 0]
+
+$ cd '/home/aaryan-rai/devops-endterm' && runuser -u aaryan-rai -- git remote -v
+origin	https://github.com/AaryanRai/devops-endterm.git (fetch)
+origin	https://github.com/AaryanRai/devops-endterm.git (push)
+[exit 0]

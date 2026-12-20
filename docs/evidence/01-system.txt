@@ -1,0 +1,37 @@
+# System information
+# captured 2026-12-21 01:20:56 IST on Mac
+
+$ cat /etc/os-release | head -4
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+[exit 0]
+
+$ uname -a
+Linux Mac 7.0.0-43-generic #43~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Sat Oct 31 07:32:05 UTC 2 aarch64 aarch64 aarch64 GNU/Linux
+[exit 0]
+
+$ hostnamectl | grep -Ev 'Machine ID|Boot ID'
+ Static hostname: Mac
+       Icon name: computer
+Operating System: Ubuntu 24.04.5 LTS
+          Kernel: Linux 7.0.0-43-generic
+    Architecture: arm64
+[exit 0]
+
+$ uptime
+ 01:20:56 up  1:46,  3 users,  load average: 0.62, 0.58, 0.44
+[exit 0]
+
+$ nproc; free -h
+2
+               total        used        free      shared  buff/cache   available
+Mem:           3.8Gi       1.8Gi       415Mi        36Mi       1.6Gi       2.0Gi
+Swap:          3.8Gi       778Mi       3.0Gi
+[exit 0]
+
+$ df -h /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        24G   13G   11G  55% /
+[exit 0]
