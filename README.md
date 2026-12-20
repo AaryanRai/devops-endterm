@@ -1,4 +1,4 @@
-# devops-webapp: DevOps 1 End-Term Project
+# DevOps 1 End-Term Project
 
 **Course:** DevOps 1 (STDE202), Vijaybhoomi University, End-Term Project [CO4]
 
