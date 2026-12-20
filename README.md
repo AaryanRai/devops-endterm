@@ -257,7 +257,14 @@ dig example.com +short ; ping -c 3 10.0.2.2
 sudo ./scripts/collect_evidence.sh        # saves all of the above to docs/evidence/
 ```
 
-From the Mac: `curl -i http://127.0.0.1:8080/health`.
+### Monitoring and logs
+
+```bash
+sudo -u devopsapp /opt/devops-webapp/scripts/health_check.sh   # exit 0 = OK
+systemctl list-timers devops-healthcheck.timer                  # next scheduled run
+tail -n 20 /var/log/devops-webapp/health_check.log
+journalctl -u devops-webapp --since "1 hour ago"
+```
 
 ## 13. Development and tests
 
