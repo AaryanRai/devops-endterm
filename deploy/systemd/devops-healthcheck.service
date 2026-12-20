@@ -1,0 +1,22 @@
+[Unit]
+Description=devops-webapp resource and /health check
+Documentation=file:///opt/devops-webapp/scripts/health_check.sh
+After=devops-webapp.service nginx.service
+
+[Service]
+Type=oneshot
+User=devopsapp
+Group=devopsapp
+ExecStart=/opt/devops-webapp/scripts/health_check.sh -c /etc/devops-webapp/monitor.env
+# Exit 1 = WARNING: logged, but not a unit failure. 2 (CRITICAL) and 3
+# (UNKNOWN) mark the run as failed so it shows in 'systemctl --failed'.
+SuccessExitStatus=1
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/devops-webapp
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
