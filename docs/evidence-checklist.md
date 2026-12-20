@@ -20,7 +20,9 @@ Nothing in `docs/evidence/` is fabricated or edited by hand; secrets are never p
 | 11 | `docs/evidence/troubleshooting-lab.txt` | `sudo ./scripts/troubleshoot_lab.sh` | 502 diagnosis and recovery, auto-restart after SIGKILL, `nginx -t` failure and restore |
 | 12 | `docs/evidence/pytest.txt` | `pytest -v` | test suite passes |
 | 13 | `docs/evidence/setup-run-*.txt` | `sudo ./scripts/setup.sh \| tee` | full setup output |
-| 14 | `docs/evidence/mac-checks.txt` | commands run on the Mac (pasted) | port-forward access, key login, password refused |
+| 14 | `docs/evidence/mac-checks.txt` | server logs of the Mac-side tests | port-forward access (curl/8.7.1 from 10.0.2.2), key login, password refused |
+| 15 | `docs/evidence/timer-run.txt` | journal of the first timer run | scheduled monitoring works as devopsapp |
+| 16 | `docs/evidence/setup-run-3.txt`, `setup-run-4.txt` | re-runs after the idempotency fix | second run changes nothing and does not restart |
 
 ## B. Screenshots to take manually (save to `docs/evidence/screenshots/`)
 
