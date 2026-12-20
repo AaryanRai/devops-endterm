@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ app_name }}</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 52rem;
+           margin: 2rem auto; padding: 0 1rem; color: #1f2933; line-height: 1.55; }
+    h1 { margin-bottom: .2rem; }
+    .sub { color: #52606d; margin-top: 0; }
+    .flow { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 1.2rem 0; }
+    .box { border: 1px solid #9aa5b1; border-radius: 6px; padding: .4rem .7rem; background: #f5f7fa; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    td, th { border-bottom: 1px solid #e4e7eb; padding: .4rem; text-align: left; vertical-align: top; }
+    th { width: 14rem; color: #52606d; font-weight: 600; }
+    code { background: #f0f4f8; padding: 0 .25rem; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>{{ app_name }}</h1>
+  <p class="sub">DevOps 1 end-term project: deploying a web app on Ubuntu Server</p>
+  <p>{{ message }}</p>
+
+  <h2>How this page reached you</h2>
+  <div class="flow">
+    <span class="box">Browser</span> &rarr;
+    <span class="box">VirtualBox NAT / network</span> &rarr;
+    <span class="box">UFW firewall (80/tcp)</span> &rarr;
+    <span class="box">Nginx reverse proxy :80</span> &rarr;
+    <span class="box">Gunicorn 127.0.0.1:8000</span> &rarr;
+    <span class="box">Flask app (user <code>devopsapp</code>)</span>
+  </div>
+  <p>Gunicorn runs as a systemd service under a dedicated, non-login service account and only
+     listens on the loopback interface. Nginx is the only component exposed to the network.
+     Settings come from <code>/etc/devops-webapp/app.env</code>, not from the source code.</p>
+
+  <h2>Request details (as seen by the application)</h2>
+  <table>
+    <tr><th>Client IP (via ProxyFix)</th><td>{{ client_ip }}</td></tr>
+    <tr><th>X-Forwarded-For</th><td>{{ forwarded_for }}</td></tr>
+    <tr><th>Host header</th><td>{{ host }}</td></tr>
+    <tr><th>Scheme</th><td>{{ scheme }}</td></tr>
+    <tr><th>Server hostname</th><td>{{ hostname }}</td></tr>
+    <tr><th>Environment</th><td>{{ app_env }}</td></tr>
+    <tr><th>Version</th><td>{{ version }}</td></tr>
+  </table>
+
+  <p>Machine-readable status: <a href="/health"><code>/health</code></a></p>
+</body>
+</html>
