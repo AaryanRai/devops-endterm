@@ -5,7 +5,6 @@ bind = os.environ.get("GUNICORN_BIND", "127.0.0.1:8000")
 workers = int(os.environ.get("GUNICORN_WORKERS", "2"))
 timeout = int(os.environ.get("GUNICORN_TIMEOUT", "30"))
 graceful_timeout = 20
-worker_tmp_dir = "/dev/shm"  # avoids heartbeat stalls on slow disks
 
 # Log to stdout/stderr so journald captures everything (journalctl -u devops-webapp)
 accesslog = "-"

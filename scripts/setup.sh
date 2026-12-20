@@ -28,7 +28,7 @@ readonly NGINX_LINK="/etc/nginx/sites-enabled/${APP_NAME}"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly SRC_DIR
 
-readonly PACKAGES=(python3 python3-venv python3-pip nginx ufw curl dnsutils
+readonly PACKAGES=(python3 python3-venv python3-pip nginx ufw curl bind9-dnsutils
                    iputils-ping iproute2 rsync logrotate ca-certificates)
 
 DRY_RUN=0
@@ -84,6 +84,19 @@ install_if_changed() {
     info "installing: ${dest}"
     run install -D -m "$mode" -o "${owner%%:*}" -g "${owner##*:}" "$src" "$dest"
     return 0
+}
+
+# systemd-analyze verify also reports problems in unrelated system units;
+# only findings that mention our own units are fatal.
+verify_units() {
+    local out rc
+    out=$(systemd-analyze verify "$@" 2>&1) && rc=0 || rc=$?
+    if [[ -n "$out" ]] && grep -q "devops-" <<< "$out"; then
+        printf '    %s\n' "$out"
+        die "systemd-analyze verify reported problems in: $*"
+    fi
+    [[ -n "$out" ]] && warn "systemd-analyze (unrelated units, rc=${rc}): $(head -n 3 <<< "$out" | tr '\n' ' ')"
+    info "systemd-analyze verify OK: $(basename -a "$@" | tr '\n' ' ')"
 }
 
 # ------------------------------------------------------------------- steps ---
@@ -248,9 +261,7 @@ install_systemd_unit() {
     fi
     (( CHANGED_UNITS )) && run systemctl daemon-reload
     if (( ! DRY_RUN )); then
-        systemd-analyze verify "/etc/systemd/system/${APP_NAME}.service" \
-            || die "systemd unit failed validation"
-        info "systemd-analyze verify: OK"
+        verify_units "/etc/systemd/system/${APP_NAME}.service"
     fi
     run systemctl enable "${APP_NAME}.service" --quiet
     if (( CHANGED_APP )) || ! systemctl is-active --quiet "${APP_NAME}.service"; then
@@ -330,8 +341,8 @@ install_monitoring() {
         run systemctl daemon-reload
     fi
     if (( ! DRY_RUN )); then
-        systemd-analyze verify /etc/systemd/system/devops-healthcheck.service \
-            /etc/systemd/system/devops-healthcheck.timer || die "health check units failed validation"
+        verify_units /etc/systemd/system/devops-healthcheck.service \
+            /etc/systemd/system/devops-healthcheck.timer
     fi
     run systemctl enable --now devops-healthcheck.timer --quiet
 }
@@ -351,9 +362,9 @@ configure_firewall() {
         info "--skip-ufw given: firewall left unchanged"; return
     fi
     local ports port
-    ports=$(ssh_ports || true)
+    ports=$(ssh_ports | paste -sd' ' - || true)
     [[ -n "$ports" ]] || { warn "Could not detect SSH port, assuming 22"; ports=22; }
-    info "Detected SSH port(s) in the guest: $(echo $ports)"
+    info "Detected SSH port(s) in the guest: ${ports}"
 
     # Allow rules FIRST so enabling the firewall can never cut off SSH.
     for port in $ports; do
