@@ -266,6 +266,15 @@ ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password \
     -p 2222 <user>@127.0.0.1              # must fail: Permission denied (publickey)
 ```
 
+### Monitoring and logs
+
+```bash
+sudo -u devopsapp /opt/devops-webapp/scripts/health_check.sh   # exit 0 = OK
+systemctl list-timers devops-healthcheck.timer                  # next scheduled run
+tail -n 20 /var/log/devops-webapp/health_check.log
+journalctl -u devops-webapp --since "1 hour ago"
+```
+
 ## 13. Development and tests
 
 ```bash
