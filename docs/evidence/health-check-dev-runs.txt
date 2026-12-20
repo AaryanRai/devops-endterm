@@ -1,0 +1,23 @@
+$ ./scripts/health_check.sh
+2026-12-21T00:58:06+0530 [INFO    ] start          host=Mac user=aaryan-rai config=defaults
+2026-12-21T00:58:06+0530 [OK      ] disk:/         usage 51% (warn 80%, crit 90%)
+2026-12-21T00:58:06+0530 [OK      ] memory         usage 32.8% (1277 MiB of 3891 MiB, warn 80%, crit 90%)
+2026-12-21T00:58:08+0530 [OK      ] cpu            utilisation 0.5% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T00:58:08+0530 [CRITICAL] http:nginx     http://127.0.0.1/health unreachable (curl exit 7: (7) Failed to connect to 127.0.0.1 port 80 after 0 ms: Couldn't connect to server)
+2026-12-21T00:58:08+0530 [CRITICAL] http:upstream  http://127.0.0.1:8000/health unreachable (curl exit 7: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Couldn't connect to server)
+2026-12-21T00:58:08+0530 [INFO    ] diagnosis      app/Gunicorn is down or unhealthy: systemctl status devops-webapp; journalctl -u devops-webapp -n 50
+2026-12-21T00:58:08+0530 [CRITICAL] summary        overall status CRITICAL (exit 2)
+[exit 2]
+$ DISK_WARN=40 MEM_WARN=10 ./scripts/health_check.sh
+2026-12-21T00:58:08+0530 [INFO    ] start          host=Mac user=aaryan-rai config=defaults
+2026-12-21T00:58:08+0530 [WARNING ] disk:/         usage 51% (warn 40%, crit 90%)
+2026-12-21T00:58:08+0530 [WARNING ] memory         usage 32.8% (1277 MiB of 3891 MiB, warn 10%, crit 90%)
+2026-12-21T00:58:10+0530 [OK      ] cpu            utilisation 1.8% over 2s, 2 CPU(s) (warn 80%, crit 90%)
+2026-12-21T00:58:10+0530 [CRITICAL] http:nginx     http://127.0.0.1/health unreachable (curl exit 7: (7) Failed to connect to 127.0.0.1 port 80 after 0 ms: Couldn't connect to server)
+2026-12-21T00:58:10+0530 [CRITICAL] http:upstream  http://127.0.0.1:8000/health unreachable (curl exit 7: (7) Failed to connect to 127.0.0.1 port 8000 after 0 ms: Couldn't connect to server)
+2026-12-21T00:58:10+0530 [INFO    ] diagnosis      app/Gunicorn is down or unhealthy: systemctl status devops-webapp; journalctl -u devops-webapp -n 50
+2026-12-21T00:58:10+0530 [CRITICAL] summary        overall status CRITICAL (exit 2)
+[exit 2]
+$ DISK_WARN=95 DISK_CRIT=90 ./scripts/health_check.sh
+UNKNOWN: DISK_WARN (95) must not exceed DISK_CRIT (90)
+[exit 3]

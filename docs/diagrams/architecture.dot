@@ -1,0 +1,41 @@
+// Architecture diagram for the report. Render: dot -Tpng -Gdpi=200 architecture.dot -o architecture.png
+digraph devops {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.45, pad=0.2];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#f5f7fa", color="#52606d"];
+  edge  [fontname="Helvetica", fontsize=8, color="#52606d"];
+
+  subgraph cluster_mac {
+    label="Mac M3 host (macOS)"; style="rounded,dashed"; color="#9aa5b1";
+    browser [label="Browser / curl / ssh"];
+    nat [label="VirtualBox NAT\n127.0.0.1:8080 → :80\n127.0.0.1:2222 → :22", fillcolor="#e4f0fb"];
+  }
+
+  subgraph cluster_vm {
+    label="Ubuntu Server 24.04 arm64 guest  (enp0s8 10.0.2.15, gw 10.0.2.2)"; style="rounded"; color="#3e4c59";
+    ufw   [label="UFW firewall\ndeny incoming\nallow 22, 80, 443/tcp", fillcolor="#fdecea"];
+    sshd  [label="sshd :22\nkey-only"];
+    nginx [label="Nginx :80\nreverse proxy", fillcolor="#e3f8e8"];
+    subgraph cluster_svc {
+      label="systemd: devops-webapp.service  (User=devopsapp)"; style="rounded,filled"; fillcolor="#fffbea"; color="#cbb26a";
+      gunicorn [label="Gunicorn\n127.0.0.1:8000\n2 workers"];
+      flask [label="Flask app\n/   /health"];
+    }
+    env   [label="/etc/devops-webapp/app.env\nroot:root 0600", shape=note, fillcolor="#ffffff"];
+    timer [label="devops-healthcheck.timer\n(every 5 min)"];
+    hc    [label="health_check.sh\ndisk · mem · CPU · /health"];
+    logs  [label="journald\n/var/log/nginx\n/var/log/devops-webapp", shape=cylinder, fillcolor="#ffffff"];
+  }
+
+  browser -> nat;
+  nat -> ufw [label="TCP from 10.0.2.2"];
+  ufw -> nginx [label="80/tcp"];
+  ufw -> sshd [label="22/tcp"];
+  nginx -> gunicorn [label="proxy_pass\nX-Forwarded-*"];
+  gunicorn -> flask [label="WSGI"];
+  env -> gunicorn [style=dashed, label="EnvironmentFile"];
+  timer -> hc [style=dashed];
+  hc -> nginx [style=dashed, label="curl"];
+  hc -> logs [style=dashed];
+  nginx -> logs [style=dashed];
+  gunicorn -> logs [style=dashed];
+}
