@@ -197,8 +197,13 @@ Not a staged exercise; a real defect found by reading the evidence.
   as a code change.
 * **Fix** (commit `a75b254`): ignore pure directory-timestamp lines when deciding whether code
   changed (real rsync errors are still fatal), and only set UFW default policies when they differ.
-* **Verification:** the final setup runs are in `evidence/setup-run-3.txt` / `setup-run-4.txt`
-  (see the evidence checklist).
+* **Verification:** `evidence/setup-run-3.txt` deployed the fixed Nginx config (backup made,
+  `nginx -t` passed). It also restarted the app once, correctly: a test had changed the
+  timestamp of `app/wsgi.py` (`>f..t...... wsgi.py`, a real file change). The next run,
+  `evidence/setup-run-4.txt`, shows the fixed behaviour: `Application files unchanged`,
+  `devops-webapp.service already running with current code`, every file `unchanged`,
+  `UFW defaults already deny incoming / allow outgoing`, and all checks still pass. The service
+  kept its start time (`ActiveEnterTimestamp=01:29:19`) across that run.
 
 The same review found Nginx adding a second `Cache-Control: no-store` header on `/health`
 (the app already sends one). It was removed in the same commit.

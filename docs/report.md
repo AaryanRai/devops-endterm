@@ -199,7 +199,8 @@ run, and reports the failing line on error. On the first real run it finished wi
 `All required packages already installed`, `Preserving existing /etc/devops-webapp/app.env`,
 `unchanged:` for every file and `Skipping adding existing rule` for UFW. Reviewing that output
 showed one unnecessary service restart, caused by a directory-timestamp change from `.pyc`
-compilation. That was fixed (commit `a75b254`) and re-verified with a third and fourth run.
+compilation. That was fixed (commit `a75b254`). The fourth run then reported `Application files unchanged`
+and `devops-webapp.service already running with current code`, so the service was not restarted.
 
 ## 7. Git workflow
 
