@@ -1,0 +1,65 @@
+# Release verification (captured 2026-12-21 01:30:55 IST)
+
+$ git tag -n5 v1.0
+v1.0            v1.0: DevOps 1 end-term release
+    
+    Flask app behind Nginx, Gunicorn under systemd as devopsapp, UFW
+    (22/80/443), key-only SSH, health_check.sh on a 5-minute timer,
+    idempotent setup.sh, troubleshooting lab and full documentation.
+
+$ git rev-parse --short v1.0^{commit}
+37238da
+
+$ git ls-remote --tags origin
+e40f99404906c9e3a472eb2a65c161870f9b6281	refs/tags/v1.0
+37238da757e0cae0798c72e6a7330192a38d8d94	refs/tags/v1.0^{}
+
+$ gh pr list --state merged --json number,title,headRefName,mergedAt --jq '.[] | "#\(.number) \(.headRefName) merged \(.mergedAt)  \(.title)"'
+#2 feature/system-monitor merged 2026-12-20T19:47:22Z  feat: system monitor script and 5-minute systemd timer
+#1 feature/health-endpoint merged 2026-12-20T19:47:16Z  feat: /health JSON endpoint with maintenance mode
+
+$ gh api repos/AaryanRai/devops-endterm/git/refs/tags/v1.0 --jq '.ref + " -> " + .object.type + " " + .object.sha[0:7]'
+refs/tags/v1.0 -> tag e40f994
+
+$ git rev-list --count v1.0
+29
+
+$ git log --oneline --graph --decorate -n 30 v1.0
+* 37238da (HEAD -> main, tag: v1.0, origin/main) docs: record verified idempotency and finalise report for v1.0
+* d633856 docs(evidence): setup runs 3-4 confirm the idempotency fix
+* 861de68 docs: acceptance audit, PR links and commit-ID mapping after e-mail rewrite
+* 5d5feec docs(report): final 5-page report with real outputs, rendered DOCX and PDF
+* 0ea0191 docs(troubleshooting): write up both exercises and the setup defect with real output
+* 82a5d1f docs(evidence): add real verification output from the deployed VM
+* 9fece59 docs(readme): shorten title
+* a75b254 fix: make repeated setup.sh runs fully idempotent; drop duplicate header
+* 0fe5e74 fix(setup): make validation robust before first server run
+*   bb4fff3 Merge pull request #2: system monitor and timer
+|\  
+| * fa5d83e (origin/feature/system-monitor, feature/system-monitor) feat(monitor): run health check every 5 minutes via systemd timer
+| * b83db3c feat(monitor): add health_check.sh for disk, memory, CPU and /health
+* |   c390e69 Merge pull request #1: /health JSON endpoint
+|\ \  
+| * | 15ed055 (origin/feature/health-endpoint, feature/health-endpoint) feat(setup): verify /health through Nginx after deployment
+| * | 97b0641 feat(health): add /health JSON endpoint with maintenance mode
+| |/  
+* | 2a21556 docs(report): add report draft, Graphviz architecture diagram and build script
+* | b1ec141 docs: document the README merge conflict and the branching workflow
+* |   345227f Merge branch 'docs/verify-monitoring'
+|\ \  
+| * | 7f53abe docs(readme): add monitoring and log verification commands
+* | |   10d729e Merge branch docs/verify-from-mac
+|\ \ \  
+| |/ /  
+|/| |   
+| * | d9724f9 docs(readme): add Mac-side verification through the NAT port forwards
+|/ /  
+* | 13effd4 docs: add requirements matrix, evidence checklist, viva guide and troubleshooting outline
+* | 9dd0133 docs: write README, architecture and networking documentation
+* | 6d8fbaf feat(ops): add troubleshooting lab and evidence collection scripts
+* | d84e7ab feat(security): add guarded SSH hardening script
+|/  
+* 3e57885 feat(scripts): add idempotent setup.sh for a fresh Ubuntu 24.04 VM
+* 8447baf feat(deploy): add systemd unit, Gunicorn config and Nginx reverse proxy
+* 4650fcd feat(app): add Flask application factory with home page
+* bd0f9b6 chore: initialise project structure, .gitignore and dependencies
