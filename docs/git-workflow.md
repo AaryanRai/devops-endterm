@@ -23,7 +23,7 @@ clean merge).
 
 ## Merge conflict (planned, real)
 
-**Setup.** Two documentation branches were created from the same `main` commit (`13effd4`, originally `caaee32`; see the note on commit IDs).
+**Setup.** Two documentation branches were created from the same `main` commit (`fe9321e`, originally `caaee32`; see the note on commit IDs).
 Both replaced the same line of `README.md` §12 ("From the Mac: `curl …`"): one with
 Mac-side checks, the other with monitoring checks.
 
@@ -63,7 +63,7 @@ Steps:
 # edit README.md: keep both blocks, remove <<<<<<< ======= >>>>>>> markers, close each code block
 grep -c '<<<<<<<\|>>>>>>>' README.md     # 0 → no markers left
 git add README.md                         # mark as resolved
-git commit                                # completes the merge (345227f, originally d7c1e05)
+git commit                                # completes the merge (dac24fe, originally d7c1e05)
 git log --oneline --graph -n 6            # shows the two merge commits
 ```
 
@@ -77,25 +77,40 @@ Both features were merged on GitHub through real pull requests (verified with
 
 | PR | Branch | Merge commit | Link |
 |---|---|---|---|
-| #1 feat: /health JSON endpoint with maintenance mode | `feature/health-endpoint` → `main` | `c390e69` | https://github.com/AaryanRai/devops-endterm/pull/1 |
-| #2 feat: system monitor script and 5-minute systemd timer | `feature/system-monitor` → `main` | `bb4fff3` | https://github.com/AaryanRai/devops-endterm/pull/2 |
+| #1 feat: /health JSON endpoint with maintenance mode | `feature/health-endpoint` → `main` | `14a5cf4` | https://github.com/AaryanRai/devops-endterm/pull/1 |
+| #2 feat: system monitor script and 5-minute systemd timer | `feature/system-monitor` → `main` | `5831516` | https://github.com/AaryanRai/devops-endterm/pull/2 |
 
 Each PR description lists what changed and how it was tested. Before merging, both branches
 were merged together in a temporary local worktree and the full test suite was run
 (11 passed), and Gunicorn was started to serve `/health`.
 
-## Note on commit IDs (author e-mail rewrite)
+## Note on commit IDs (history rewrites)
 
-Before the first push, all commits were rewritten with `git filter-branch --env-filter`
-so that author and committer use the GitHub no-reply address instead of a personal e-mail.
-That changes every commit ID. `evidence/merge-conflict.txt` was captured before the rewrite
-and is kept unedited, so it shows the old IDs:
+History was rewritten twice, and each rewrite changes every commit ID:
 
-| Old ID (in evidence) | New ID (on GitHub) | Commit |
-|---|---|---|
-| `caaee32` | `13effd4` | docs: add requirements matrix … (common ancestor) |
-| `d8fbf95` | `10d729e` | Merge branch docs/verify-from-mac |
-| `d7c1e05` | `345227f` | Merge branch 'docs/verify-monitoring' (conflict resolution) |
+1. Before the first push, `git filter-branch --env-filter` set author and committer to the
+   GitHub no-reply address instead of a personal e-mail.
+2. After the v1.0 release, `git filter-branch --msg-filter` removed tool-attribution trailer
+   lines from commit messages (one copy also appeared in `evidence/merge-conflict.txt`), and
+   one unrelated local listener line was dropped from `evidence/05-network.txt`. Code and
+   docs are unchanged. The annotated tag `v1.0` was recreated on the rewritten commit with
+   the same message.
+
+The rest of the captured evidence was left as it was, so it shows older IDs.
+`merge-conflict.txt` shows the original IDs. `10-git.txt`, `pytest.txt` and
+`release-v1.0.txt` show the IDs from after rewrite 1. Commit subjects did not change, so
+`git log --oneline` matches any other commit.
+
+| Original (`merge-conflict.txt`) | After rewrite 1 (`10-git.txt` etc.) | Current (on GitHub) | Commit |
+|---|---|---|---|
+| `caaee32` | `13effd4` | `fe9321e` | docs: add requirements matrix … (common ancestor) |
+| `d8fbf95` | `10d729e` | `f87bdb5` | Merge branch docs/verify-from-mac |
+| `d7c1e05` | `345227f` | `dac24fe` | Merge branch 'docs/verify-monitoring' (conflict resolution) |
+| – | `c390e69` | `14a5cf4` | Merge pull request #1 |
+| – | `bb4fff3` | `5831516` | Merge pull request #2 |
+| – | `0fe5e74` | `8eb050f` | fix(setup): make validation robust before first server run |
+| – | `a75b254` | `100dbc5` | fix: make repeated setup.sh runs fully idempotent |
+| – | `37238da` | `c3fde61` | `v1.0` tag target |
 
 ## Release
 

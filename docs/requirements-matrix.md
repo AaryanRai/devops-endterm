@@ -46,7 +46,7 @@ _Last updated 2026-12-21. A status is COMPLETE only where real output exists in 
 | 4.3 | Warning thresholds (configurable, default 80 %) | `monitor.env` + env overrides | `DISK_WARN=10 MEM_WARN=5` → WARNING, exit 1 | `08-monitoring.txt` | COMPLETE |
 | 4.4 | Error handling and exit codes | validation, curl errors, flock, 0/1/2/3 | app failure → CRITICAL exit 2; bad config → UNKNOWN exit 3 | `troubleshooting-lab.txt`, `health-check-dev-runs.txt` | COMPLETE |
 | 4.5 | Scheduled monitoring | `devops-healthcheck.timer` | first scheduled run 01:25:03 → OK, unit finished | `timer-run.txt` | COMPLETE |
-| 4.6 | `setup.sh` reproduces the server | `scripts/setup.sh` | dry run; real run 1 (fresh) → all verified; run 2 → unchanged except one needless restart, fixed in `a75b254`; fix deployed in run 3; run 4 → nothing changed, no restart | `setup-run-1.txt` … `setup-run-4.txt`, `09-setup.txt` | COMPLETE |
+| 4.6 | `setup.sh` reproduces the server | `scripts/setup.sh` | dry run; real run 1 (fresh) → all verified; run 2 → unchanged except one needless restart, fixed in `100dbc5`; fix deployed in run 3; run 4 → nothing changed, no restart | `setup-run-1.txt` … `setup-run-4.txt`, `09-setup.txt` | COMPLETE |
 
 ## 5. Manage with Git
 
@@ -56,8 +56,8 @@ _Last updated 2026-12-21. A status is COMPLETE only where real output exists in 
 | 5.2 | ≥ 8 meaningful commits | 20+ conventional commits | `git log --oneline` | `10-git.txt` | COMPLETE |
 | 5.3 | `.gitignore` | `.gitignore` | venv, caches, `*.env`, keys not tracked | repo | COMPLETE |
 | 5.4 | Two feature branches | `feature/health-endpoint`, `feature/system-monitor` | `git branch -a` | `10-git.txt` | COMPLETE |
-| 5.5 | Merged via pull requests | PR #1 (`c390e69`), PR #2 (`bb4fff3`) | `gh pr list --state merged` | `git-workflow.md`, screenshot S10 | COMPLETE |
-| 5.6 | Merge conflict resolved and documented | README §12, merge `345227f` | real conflict output | `merge-conflict.txt`, `git-workflow.md` | COMPLETE |
+| 5.5 | Merged via pull requests | PR #1 (`14a5cf4`), PR #2 (`5831516`) | `gh pr list --state merged` | `git-workflow.md`, screenshot S10 | COMPLETE |
+| 5.6 | Merge conflict resolved and documented | README §12, merge `dac24fe` | real conflict output | `merge-conflict.txt`, `git-workflow.md` | COMPLETE |
 | 5.7 | Tag v1.0 | annotated tag on final `main` | `git tag -n`, `git ls-remote --tags` | `release-v1.0.txt` | COMPLETE |
 
 ## 6. Deliverables

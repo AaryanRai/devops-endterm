@@ -195,7 +195,7 @@ Not a staged exercise; a real defect found by reading the evidence.
   only". The first run compiled `.pyc` files into `/opt/devops-webapp/app/__pycache__`, which
   updates the directory's mtime, so on the next run rsync reset it and the script treated that
   as a code change.
-* **Fix** (commit `a75b254`): ignore pure directory-timestamp lines when deciding whether code
+* **Fix** (commit `100dbc5`): ignore pure directory-timestamp lines when deciding whether code
   changed (real rsync errors are still fatal), and only set UFW default policies when they differ.
 * **Verification:** `evidence/setup-run-3.txt` deployed the fixed Nginx config (backup made,
   `nginx -t` passed). It also restarted the app once, correctly: a test had changed the

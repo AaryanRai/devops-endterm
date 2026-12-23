@@ -199,7 +199,7 @@ run, and reports the failing line on error. On the first real run it finished wi
 `All required packages already installed`, `Preserving existing /etc/devops-webapp/app.env`,
 `unchanged:` for every file and `Skipping adding existing rule` for UFW. Reviewing that output
 showed one unnecessary service restart, caused by a directory-timestamp change from `.pyc`
-compilation. That was fixed (commit `a75b254`). The fourth run then reported `Application files unchanged`
+compilation. That was fixed (commit `100dbc5`). The fourth run then reported `Application files unchanged`
 and `devops-webapp.service already running with current code`, so the service was not restarted.
 
 ## 7. Git workflow
@@ -208,7 +208,7 @@ The repository has 20+ commits in Conventional-Commit style, and `.gitignore` ex
 virtualenvs, caches, logs, `*.env` and keys. Commits use the GitHub no-reply e-mail.
 `feature/health-endpoint` and `feature/system-monitor` were branched from the same commit, tested
 together in a temporary worktree (pytest: **11 passed**), and merged on GitHub through
-**PR #1** (`c390e69`) and **PR #2** (`bb4fff3`). For a planned conflict, two branches
+**PR #1** (`14a5cf4`) and **PR #2** (`5831516`). For a planned conflict, two branches
 rewrote the same README line:
 
 ```
@@ -221,7 +221,7 @@ UU README.md
 ```
 
 Both changes were wanted, so both subsections were kept, the markers removed and a missing code
-fence restored. Then `git add` and `git commit` finished the merge (`345227f`). The release is
+fence restored. Then `git add` and `git commit` finished the merge (`dac24fe`). The release is
 tagged with the annotated tag `v1.0`.
 
 ## 8. Troubleshooting
